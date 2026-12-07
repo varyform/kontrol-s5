@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The top-left screen button switches the screen theme (Shift goes back),
+  remembered like a pick from the menu.
 - A screensaver: once no deck has played and the S5 sat untouched for 10
   seconds, its screens go black with Mystify, lines or Bézier curves bouncing
   across both screens. Playing a deck or touching any control wakes them.

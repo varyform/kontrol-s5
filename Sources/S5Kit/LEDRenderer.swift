@@ -58,7 +58,7 @@ public enum LEDRenderer {
         set("sync_b", st.isOn(Address(Catalog.shiftChannel(deck), .note, Catalog.Note.sync)) ? on : 0)
         set("flux", lit(note(Catalog.Note.flux)))
         set("shift", lit(st.shift[i]))
-        for n in ["back", "view", "display_1", "display_2", "display_3", "display_4"] { set(n, dim) }
+        for n in ["back", "view", "settings", "display_1", "display_2", "display_3", "display_4"] { set(n, dim) }
 
         // DECK: main colour for A/B, second for C/D.
         let alternate = deck == side.decks.1

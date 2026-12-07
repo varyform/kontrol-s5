@@ -33,6 +33,7 @@ final class Engine {
     /// System audio for the visualizer (a `SystemAudio` on macOS 14.2+).
     @ObservationIgnored private var systemAudio: AnyObject?
     @ObservationIgnored private var visualizerOn = false
+    @ObservationIgnored private var themeSteps = 0
     /// Mystify on the screens once nothing has played and the S5 sat untouched
     /// this long (short for now, while trying it out).
     @ObservationIgnored private var idle = Idle(after: 10)
@@ -93,6 +94,11 @@ final class Engine {
         guard let bridge, hid.isConnected else { return }
         for (id, bytes) in LEDRenderer.render(bridge.state).reports where sentLEDs[id] != bytes {
             if hid.send(report: id, bytes) { sentLEDs[id] = bytes }
+        }
+        if bridge.state.themeSteps != themeSteps {
+            let all = Theme.all, at = all.firstIndex(of: theme) ?? 0
+            theme = all[((at + bridge.state.themeSteps - themeSteps) % all.count + all.count) % all.count]
+            themeSteps = bridge.state.themeSteps
         }
         // Screens at about 30 frames a second.
         ticks += 1

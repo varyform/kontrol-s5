@@ -60,7 +60,7 @@ Screen buttons:
 
 | | Left column | Right column |
 |---|---|---|
-| 1 | *(unassigned)* | show/hide library |
+| 1 | next screen theme (Shift: previous) | show/hide library |
 | 2 | previous section (Shift: first) | beat jump back |
 | 3 | next section | beat jump forward (Shift: jump size) |
 | 4 | SECTIONS pad mode | LOOP pad mode |
@@ -92,7 +92,7 @@ Mixer:
   curves trailing echoes, across both screens). Play a deck or touch any
   control to wake them; that control still does its job.
 
-Unassigned controls (SNAP, the first left screen button) send on MIDI
+Unassigned controls (SNAP) send on MIDI
 channel 16, so they can be MIDI-learned in djay.
 
 ## Development

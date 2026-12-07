@@ -58,6 +58,19 @@ final class Recorder: MIDISink {
 }
 
 @Suite struct BridgeTests {
+    @Test func topLeftScreenButtonStepsTheTheme() {
+        let midi = Recorder()
+        let b = Bridge(midi: midi)
+        b.handle(.button("left_settings", pressed: true))
+        b.handle(.button("left_settings", pressed: false))
+        b.handle(.button("right_settings", pressed: true))
+        #expect(b.state.themeSteps == 2)
+        b.handle(.button("left_shift", pressed: true))
+        b.handle(.button("left_settings", pressed: true))
+        #expect(b.state.themeSteps == 1)
+        #expect(midi.sent.isEmpty, "theme switching stays in the bridge")
+    }
+
     @Test func auxButtonTogglesTheVisualizer() {
         let midi = Recorder()
         let b = Bridge(midi: midi)
@@ -121,9 +134,9 @@ final class Recorder: MIDISink {
         // Sorted by name: index 0 is "crossfader" (unassigned slots use the same order).
         let midi = Recorder()
         let b = Bridge(midi: midi)
-        b.handle(.button("left_settings", pressed: true))
+        b.handle(.button("mixer_snap", pressed: true))
         let sorted = S5Layout.inputNames.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
-        #expect(midi.sent.first?.bytes == [0x9F, UInt8(sorted.firstIndex(of: "left_settings")!), 127])
+        #expect(midi.sent.first?.bytes == [0x9F, UInt8(sorted.firstIndex(of: "mixer_snap")!), 127])
     }
 }
 

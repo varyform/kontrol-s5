@@ -30,6 +30,9 @@ public struct BridgeState: Sendable {
     /// AUX shows the visualizer on both screens; Shift+AUX asks for the next effect.
     public var visualizer = false
     public var visualizerSkips = 0
+    /// Screen theme steps asked for on the S5 (the top-left screen button: +1,
+    /// with Shift −1); the app applies and remembers them.
+    public var themeSteps = 0
 
     public init() {}
 
@@ -159,6 +162,9 @@ public final class Bridge {
                 default: .sampler
                 }
             }
+            return
+        case "settings":
+            if pressed { state.themeSteps += state.shift[i] ? -1 : 1 }
             return
         case "display_3", "display_4":
             // Beat jump by Djay's jump size; with Shift, change the size.
