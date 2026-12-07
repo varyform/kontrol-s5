@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-08
 
 - Brightness for the S5's LEDs and screens: the right deck's top-left screen
   button steps it down (100, 60, 30, 10%), Shift steps it up; also in the
