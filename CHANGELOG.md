@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `bin/ni-agent disable` (or `mise run ni-off`) stops NI's hardware agent and
+  keeps it from starting again, so the bridge has the screens to itself;
+  `enable` (`mise run ni-on`) brings it back for NI's own software.
+- The menu bar icon is a small S5: two screens with pads under them and
+  two faders between.
 - Shift+PLAY is djay's Pre-Trigger Play/Pause: a playing deck stops at the
   end of its section, a paused one starts on the next section boundary.
   Install the Djay mapping again to get it.

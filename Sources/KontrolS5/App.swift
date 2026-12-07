@@ -7,8 +7,10 @@ struct KontrolS5App: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        MenuBarExtra("Kontrol S5", systemImage: "slider.horizontal.3") {
+        MenuBarExtra {
             Menu(delegate.engine)
+        } label: {
+            Image(nsImage: MenuIcon.image())
         }
     }
 }

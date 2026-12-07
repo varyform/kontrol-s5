@@ -96,6 +96,8 @@ mise run app       # build and (re)launch the app
 mise run test      # S5Kit tests
 mise run build     # dist/Kontrol S5 Bridge.app, Developer ID signed
 mise run release   # notarized and stapled, plus a zip
+mise run ni-off    # stop NI's hardware agent and keep it from starting
+mise run ni-on     # let it run again (Traktor and Native Access need it)
 ```
 
 - `Sources/S5Kit`: everything testable without hardware.

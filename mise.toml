@@ -1,4 +1,4 @@
-# Swift comes with Xcode. Tasks: `mise run app` (build and relaunch), `mise run test`, `mise run build`, `mise run release`.
+# Swift comes with Xcode. Tasks: `mise run app` (build and relaunch), `mise run test`, `mise run build`, `mise run release`, `mise run ni-off` / `ni-on`.
 [tasks.test]
 description = "Run the S5Kit tests"
 run = "swift test"
@@ -18,3 +18,11 @@ run = [
   "osascript -e 'quit app \"Kontrol S5 Bridge\"' 2>/dev/null; while pgrep -x KontrolS5 >/dev/null; do sleep 0.2; done",
   "open 'dist/Kontrol S5 Bridge.app'",
 ]
+
+[tasks.ni-off]
+description = "Stop NI's hardware agent and keep it from starting"
+run = "bin/ni-agent disable"
+
+[tasks.ni-on]
+description = "Let NI's hardware agent run again (for Traktor, Native Access)"
+run = "bin/ni-agent enable"

@@ -1,0 +1,75 @@
+#!/bin/bash
+# Turns Native Instruments' hardware agent (NIHardwareAgent) off or on.
+#
+# The bridge drives the S5's screens itself over USB when the agent isn't
+# running, but the agent comes back at login and whenever something opens it.
+# `disable` quits it, drops its login item and renames the app so nothing can
+# start it; `enable` undoes that. NI software (Traktor, Native Access) needs
+# the agent, so enable it before using those.
+#
+#   bin/ni-agent status | disable | enable
+set -euo pipefail
+
+DIR="/Library/Application Support/Native Instruments/Hardware"
+APP="$DIR/NIHardwareAgent.app"
+OFF="$DIR/NIHardwareAgent.app.disabled"
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+
+login_item() {
+  osascript -e 'tell application "System Events" to get the name of every login item' 2>/dev/null | tr ',' '\n' |
+    sed 's/^ *//' | grep -qx NIHardwareAgent
+}
+
+status() {
+  if [[ -d "$OFF" ]]; then
+    echo "disabled"
+  elif [[ -d "$APP" ]]; then
+    echo "enabled"
+  else
+    echo "not installed"
+  fi
+  if pgrep -x NIHardwareAgent >/dev/null; then echo "running (pid $(pgrep -x NIHardwareAgent | tr '\n' ' '))"; else echo "not running"; fi
+  if login_item; then echo "opens at login"; else echo "doesn't open at login"; fi
+}
+
+quit_agent() {
+  pgrep -x NIHardwareAgent >/dev/null || return 0
+  osascript -e 'tell application id "com.native-instruments.NIHardwareService" to quit' >/dev/null 2>&1 || true
+  for _ in {1..20}; do pgrep -x NIHardwareAgent >/dev/null || return 0; sleep 0.1; done
+  pkill -x NIHardwareAgent || true
+}
+
+case "${1:-status}" in
+  status)
+    status
+    ;;
+  disable)
+    quit_agent
+    if login_item; then
+      osascript -e 'tell application "System Events" to delete login item "NIHardwareAgent"' >/dev/null
+    fi
+    if [[ -d "$APP" ]]; then
+      # Renamed, it's no longer an app, so nothing can open it.
+      mv "$APP" "$OFF"
+      "$LSREGISTER" -u "$APP" 2>/dev/null || true
+    fi
+    status
+    ;;
+  enable)
+    if [[ -d "$OFF" ]]; then
+      mv "$OFF" "$APP"
+      "$LSREGISTER" -f "$APP" 2>/dev/null || true
+    fi
+    [[ -d "$APP" ]] || { echo "NIHardwareAgent isn't installed" >&2; exit 1; }
+    if ! login_item; then
+      osascript -e "tell application \"System Events\" to make login item at end with properties {path:\"$APP\", hidden:true}" >/dev/null
+    fi
+    open -g "$APP"
+    sleep 1
+    status
+    ;;
+  *)
+    echo "usage: bin/ni-agent [status|disable|enable]" >&2
+    exit 2
+    ;;
+esac
