@@ -1,5 +1,8 @@
 import Foundation
+import os
 import S5Kit
+
+private let log = Logger(subsystem: "info.varyform.kontrols5", category: "screens")
 
 /// Draws deck pages on the S5's screens off the main thread: through NI's
 /// hardware service when it runs (so NI's software can share the S5), straight
@@ -11,12 +14,19 @@ final class ScreenWorker: @unchecked Sendable {
     // Guarded by `lock`:
     private var wanted: [Page?] = [nil, nil]
     private var theme = Theme.graphite
+    private var visual: (levels: [Double], skips: Int)?
+    private var audio: AudioAnalyzer?
     private var scheduled = false
     // Used on `queue` only:
     private var drawn: [Page?] = [nil, nil]
     private var images: [[UInt8]?] = [nil, nil]
     private var service: ScreenTransport?
     private var retryAt = Date.distantPast
+    private var visualizer: Visualizer?
+    private let clock = ContinuousClock()
+    private lazy var epoch = clock.now
+    private var frameCount = 0
+    private var fpsSince = Date()
 
     /// Called on the worker's queue with a short status for the menu.
     var onStatus: @Sendable (String) -> Void = { _ in }
@@ -24,6 +34,29 @@ final class ScreenWorker: @unchecked Sendable {
     func show(_ pages: [Page]) {
         lock.withLock { wanted = pages.map(Optional.some) }
         kick()
+    }
+
+    /// Hands the screens to the visualizer until `hideVisualizer`.
+    func showVisualizer(levels: [Double], skips: Int) {
+        let start = lock.withLock {
+            let was = visual != nil
+            visual = (levels, skips)
+            return !was
+        }
+        if start { kick() }
+    }
+
+    /// Where the visualizer gets its audio; nil for djay's deck levels.
+    func setAudio(_ a: AudioAnalyzer?) {
+        lock.withLock { audio = a }
+    }
+
+    func hideVisualizer() {
+        let was = lock.withLock {
+            defer { visual = nil }
+            return visual != nil
+        }
+        if was { invalidate() }
     }
 
     func setTheme(_ t: Theme) {
@@ -66,22 +99,51 @@ final class ScreenWorker: @unchecked Sendable {
     }
 
     private func drain() {
-        let pages = lock.withLock { wanted }
+        let (pages, visual) = lock.withLock { (wanted, self.visual) }
+        var pause = 0.0
         if ensureService() {
-            for (screen, page) in pages.enumerated() {
-                guard let page, page != drawn[screen] else { continue }
-                if !draw(page, on: screen) { break }
+            if let visual {
+                let started = Date()
+                drawVisualizer(visual.levels, visual.skips)
+                pause = max(0, 1.0 / 30 - Date().timeIntervalSince(started))
+            } else {
+                visualizer = nil
+                for (screen, page) in pages.enumerated() {
+                    guard let page, page != drawn[screen] else { continue }
+                    if !draw(page, on: screen) { break }
+                }
             }
         }
         lock.withLock {
             scheduled = false
-            // Pages that came in while drawing, or a failed draw to retry.
-            let again = zip(wanted, drawn).contains { $0 != nil && $0 != $1 }
+            // The visualizer's next frame, pages that came in while drawing, or a failed draw to retry.
+            let again = self.visual != nil || zip(wanted, drawn).contains { $0 != nil && $0 != $1 }
             if again {
                 scheduled = true
-                let delay: Double = service == nil || retryAt > Date() ? 1 : 0
+                let delay: Double = service == nil || retryAt > Date() ? 1 : pause
                 queue.asyncAfter(deadline: .now() + delay) { self.drain() }
             }
+        }
+    }
+
+    private func drawVisualizer(_ levels: [Double], _ skips: Int) {
+        if visualizer == nil { visualizer = Visualizer(effect: Int.random(in: 0..<Visualizer.effects.count)) }
+        let elapsed = clock.now - epoch
+        let time = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+        let audio = lock.withLock { self.audio }
+        let heard = audio?.hasSignal == true
+        let features = heard ? audio!.features(time: time) : AudioFeatures.levels(levels)
+        let frames = visualizer!.frame(time: time, audio: features, skips: skips)
+        for (screen, px) in frames.enumerated() {
+            guard push(ScreenFrame.rgb565(px, dither: true), on: screen) else { return }
+        }
+        // Pages redraw in full once the visualizer stops.
+        drawn = [nil, nil]
+        frameCount += 1
+        if Date().timeIntervalSince(fpsSince) >= 5 {
+            log.info("visualizer \(self.visualizer!.effectName, privacy: .public) on \(heard ? "system audio" : "deck levels", privacy: .public): \(Double(self.frameCount) / Date().timeIntervalSince(self.fpsSince), format: .fixed(precision: 1)) fps")
+            frameCount = 0
+            fpsSince = Date()
         }
     }
 
@@ -117,16 +179,19 @@ final class ScreenWorker: @unchecked Sendable {
     }
 
     private func draw(_ page: Page, on screen: Int) -> Bool {
-        guard let service else { return false }
         let theme = lock.withLock { self.theme }
         let image = ScreenFrame.rgb565(PageRenderer.render(page, theme: theme), dither: theme.dither)
-        guard let rows = ScreenFrame.changedRows(images[screen], image) else {
-            drawn[screen] = page
-            return true
-        }
+        guard push(image, on: screen) else { return false }
+        drawn[screen] = page
+        return true
+    }
+
+    /// Sends the rows of `image` that differ from what the screen shows.
+    private func push(_ image: [UInt8], on screen: Int) -> Bool {
+        guard let service else { return false }
+        guard let rows = ScreenFrame.changedRows(images[screen], image) else { return true }
         do {
             try service.draw(display: screen, frame: ScreenFrame.encode(screen: UInt8(screen), image: image, rows: rows))
-            drawn[screen] = page
             images[screen] = image
             return true
         } catch NIService.Failure.frameRejected {

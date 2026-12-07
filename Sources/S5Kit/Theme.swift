@@ -16,12 +16,16 @@ public struct Theme: Identifiable, Equatable, Sendable {
         case dots(spacing: Int, Double)
     }
 
+    /// Where things go: `tiles` is the original grid, `orbit` puts the deck in
+    /// a round platter with progress and level around it.
+    public enum Layout: Sendable { case tiles, orbit }
     public enum PadStyle: Sendable { case flat, bevel, glow }
     public enum MeterStyle: Sendable { case bar, segments }
     public enum FontDesign: Sendable { case standard, rounded, monospaced }
 
     public let id: String
     public let name: String
+    var layout: Layout = .tiles
     /// Background gradient, top to bottom.
     let background: [RGB]
     let texture: Texture
@@ -98,7 +102,18 @@ public struct Theme: Identifiable, Equatable, Sendable {
         positive: RGB(60, 255, 210), warning: RGB(255, 60, 170),
         padStyle: .glow, meter: .segments, font: .monospaced, textShadow: true, dither: true)
 
-    public static let all: [Theme] = [.classic, .graphite, .carbon, .midnight, .studio, .arcade]
+    /// A different layout: a platter dial for the deck, a pitch-fader scale
+    /// for tempo, slim chips for loop and jump. Ink and copper.
+    public static let orbit = Theme(
+        id: "orbit", name: "Orbit", layout: .orbit,
+        background: [RGB(20, 22, 30), RGB(6, 7, 10)], texture: .grain(0.05), vignette: 0.5,
+        panel: (RGB(32, 35, 46), RGB(18, 20, 27)), panelBorder: RGB(52, 57, 74),
+        activePanel: (RGB(120, 66, 30), RGB(66, 34, 14)), radius: 14,
+        text: RGB(244, 238, 230), muted: RGB(132, 138, 158),
+        positive: RGB(255, 156, 74), warning: RGB(120, 200, 255),
+        padStyle: .glow, meter: .segments, font: .rounded, textShadow: true, dither: true)
+
+    public static let all: [Theme] = [.classic, .graphite, .carbon, .midnight, .studio, .arcade, .orbit]
 
     public static func named(_ id: String?) -> Theme {
         all.first { $0.id == id } ?? .graphite

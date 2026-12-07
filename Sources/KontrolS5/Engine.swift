@@ -30,6 +30,9 @@ final class Engine {
     @ObservationIgnored private var lastPages: [Page] = []
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var ticks = 0
+    /// System audio for the visualizer (a `SystemAudio` on macOS 14.2+).
+    @ObservationIgnored private var systemAudio: AnyObject?
+    @ObservationIgnored private var visualizerOn = false
 
     func start() {
         do {
@@ -61,6 +64,7 @@ final class Engine {
     /// Dark LEDs and blank screens, so the S5 doesn't look alive after quitting.
     func stop() {
         timer?.invalidate()
+        listen(false)
         for (id, bytes) in LEDFrame().reports { hid.send(report: id, bytes) }
         screenWorker.blank()
     }
@@ -86,10 +90,42 @@ final class Engine {
         // Screens at about 30 frames a second.
         ticks += 1
         guard ticks % 2 == 0 else { return }
+        if bridge.state.visualizer != visualizerOn {
+            visualizerOn = bridge.state.visualizer
+            listen(visualizerOn)
+        }
+        if bridge.state.visualizer {
+            let levels = (0..<4).map {
+                Double(bridge.state.value(Address(Catalog.infoChannel, .cc, Catalog.Info.meter + UInt8($0))) ?? 0) / 127
+            }
+            screenWorker.showVisualizer(levels: levels, skips: bridge.state.visualizerSkips)
+            lastPages = []
+            return
+        }
+        screenWorker.hideVisualizer()
         let pages = Side.allCases.map { Page(bridge.state, $0) }
         if pages != lastPages {
             lastPages = pages
             screenWorker.show(pages)
+        }
+    }
+
+    /// Listens to system audio while the visualizer is on; without it (older
+    /// macOS, no permission) the visualizer follows djay's deck levels.
+    private func listen(_ on: Bool) {
+        guard #available(macOS 14.2, *) else { return }
+        if on {
+            let audio = systemAudio as? SystemAudio ?? SystemAudio()
+            systemAudio = audio
+            do {
+                try audio.start()
+                screenWorker.setAudio(audio.analyzer)
+            } catch {
+                screenWorker.setAudio(nil)
+            }
+        } else {
+            (systemAudio as? SystemAudio)?.stop()
+            screenWorker.setAudio(nil)
         }
     }
 

@@ -35,6 +35,7 @@ public enum PageRenderer {
     }
 
     private static func draw(_ p: Page, _ c: Canvas) {
+        if c.theme.layout == .orbit { return drawOrbit(p, c) }
         let t = c.theme
         let W = Pixels.width
 
@@ -73,17 +74,108 @@ public enum PageRenderer {
         }
 
         // Pads: two rows of four, as on the hardware.
-        let mode = switch p.mode {
+        c.text(modeName(p.mode), 6, 162, 13, t.muted)
+        drawPads(p, c)
+    }
+
+    static func modeName(_ m: PadMode) -> String {
+        switch m {
         case .hotcue: "HOTCUE"
         case .sections: "SECTIONS"
         case .loop: "LOOP"
         case .stems: "STEMS"
         case .sampler: "SAMPLER"
         }
-        c.text(mode, 6, 162, 13, t.muted)
+    }
+
+    /// Two rows of four, as on the hardware.
+    private static func drawPads(_ p: Page, _ c: Canvas) {
         for (k, pad) in p.pads.enumerated() {
             c.pad(4 + (k % 4) * 119, 180 + (k / 4) * 46, 114, 42, pad)
         }
+    }
+
+    // MARK: Orbit
+
+    /// The deck as a platter: progress runs round its rim, the level fills an
+    /// arc of ticks inside it. Tempo sits on a pitch-fader scale beside it.
+    private static func drawOrbit(_ p: Page, _ c: Canvas) {
+        let t = c.theme
+        let cx = 88.0, cy = 88.0
+        let red = RGB(240, 60, 50)
+
+        // Platter: a dark disc with faint grooves.
+        c.disc(cx, cy, 70, inner: t.panel.top, outer: t.panel.bottom, border: t.panelBorder)
+        for r in stride(from: 34.0, through: 62, by: 7) {
+            c.ring(cx, cy, r, width: 1, from: 0, to: 1, RGB(255, 255, 255), alpha: 0.05)
+        }
+
+        // Rim: how far the track has played, from the top, clockwise.
+        let progress = p.progress ?? 0
+        c.ring(cx, cy, 78, width: 6, from: 0, to: 1, Canvas.shade(t.positive, -0.82))
+        if progress > 0.002 {
+            c.ring(cx, cy, 78, width: 6, from: 0, to: progress, t.positive, glow: true)
+            c.dot(cx, cy, 78, at: progress, radius: 4.5, t.text)
+        }
+
+        // Level: 32 ticks over the lower three quarters, low left to high right.
+        let ticks = 32
+        let lit = (Int(p.meter) * ticks + 63) / 127
+        for k in 0..<ticks {
+            let f = Double(k) / Double(ticks - 1)
+            let at = 0.625 + f * 0.75  // 225° round to 495°
+            let color = f > 0.9 ? red : f > 0.72 ? RGB(255, 210, 90) : t.positive
+            c.tick(cx, cy, from: 56, to: 64, at: at, width: 3,
+                   k < lit ? color : Canvas.shade(color, -0.84), glow: k < lit && f > 0.72)
+        }
+
+        // Centre: deck letter and pad mode.
+        c.text(["A", "B", "C", "D"][p.deck - 1], cx, cy - 30, 50, Palette.deck(p.deck), .center, weight: .bold)
+        c.text(modeName(p.mode), cx, cy + 28, 10, t.muted, .center, weight: .semibold)
+
+        // Right column.
+        let x0 = 186.0, x1 = 474.0
+        let state: (String, RGB) = p.loaded == false ? ("NO TRACK", t.muted)
+            : p.playing ? ("PLAYING", t.positive) : ("PAUSED", t.text)
+        c.text(state.0, x0, 10, 22, state.1, weight: .bold)
+        var tags: [(String, RGB)] = []
+        if p.master { tags.append(("MASTER", t.warning)) } else if p.synced { tags.append(("SYNC", t.positive)) }
+        if p.shift { tags.append(("SHIFT", RGB(255, 210, 90))) }
+        var x = x0
+        for (tag, color) in tags { x += c.pill(tag, x, 40, color) + 6 }
+        c.text(p.key ?? "--", x1, 6, 40, t.text, .right, weight: .semibold)
+        c.text("KEY", x1, 50, 10, t.muted, .right, weight: .semibold)
+
+        // Tempo on a pitch-fader scale, centre is 0%.
+        let scaleY = 112.0
+        c.text("TEMPO", x0, 72, 11, t.muted, weight: .semibold)
+        if let tempo = p.tempo {
+            c.text("±\(tempo.range)%", x0 + c.width("TEMPO", 11, weight: .semibold) + 8, 72, 11, t.muted)
+        }
+        let value = p.tempo.map { String(format: "%+.1f%%", $0.percent) } ?? "--"
+        c.text(value, x1, 66, 24, t.text, .right, weight: .semibold)
+        c.line(x0, scaleY, x1, scaleY, Canvas.shade(t.muted, -0.45), width: 2)
+        for k in 0...16 {
+            let tx = x0 + (x1 - x0) * Double(k) / 16
+            let h = k == 8 ? 9.0 : k % 4 == 0 ? 6 : 3
+            c.line(tx, scaleY - h, tx, scaleY + h, k == 8 ? t.text : Canvas.shade(t.muted, -0.3), width: k == 8 ? 2 : 1)
+        }
+        if let tempo = p.tempo {
+            let f = max(-1, min(1, tempo.percent / Double(tempo.range)))
+            let mx = (x0 + x1) / 2 + f * (x1 - x0) / 2
+            c.marker(mx, scaleY, t.positive)
+        }
+
+        // Loop and jump as two chips.
+        let chipW = (x1 - x0 - 8) / 2
+        for (k, (label, v, active)) in [("LOOP", p.loopSize, p.looping), ("JUMP", p.jump, false)].enumerated() {
+            let left = x0 + Double(k) * (chipW + 8)
+            c.panel(Int(left), 128, Int(chipW), 40, active: active)
+            c.text(label, left + 12, 143, 11, active ? t.text : t.muted, weight: .semibold)
+            c.text(v ?? "--", left + chipW - 12, 136, 22, active ? t.text : t.positive, .right, weight: .semibold)
+        }
+
+        drawPads(p, c)
     }
 }
 
@@ -227,6 +319,92 @@ private struct Canvas {
                 }
             }
         }
+    }
+
+    // MARK: Round things (angles are turns: 0 is the top, clockwise)
+
+    private static func angle(_ turns: Double) -> CGFloat { CGFloat((turns - 0.25) * 2 * .pi) }
+
+    func disc(_ cx: Double, _ cy: Double, _ r: Double, inner: RGB, outer: RGB, border: RGB?) {
+        ctx.saveGState()
+        ctx.addEllipse(in: CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r))
+        ctx.clip()
+        let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
+                           colors: [Self.color(Self.shade(inner, 0.06)), Self.color(outer)] as CFArray, locations: [0, 1])!
+        ctx.drawRadialGradient(g, startCenter: CGPoint(x: cx - r * 0.3, y: cy - r * 0.35), startRadius: 0,
+                               endCenter: CGPoint(x: cx, y: cy), endRadius: r, options: [])
+        ctx.restoreGState()
+        if let border {
+            ctx.setStrokeColor(Self.color(border))
+            ctx.setLineWidth(1)
+            ctx.strokeEllipse(in: CGRect(x: cx - r + 0.5, y: cy - r + 0.5, width: 2 * r - 1, height: 2 * r - 1))
+        }
+    }
+
+    func ring(_ cx: Double, _ cy: Double, _ r: Double, width: Double, from: Double, to: Double, _ c: RGB,
+              alpha: Double = 1, glow: Bool = false) {
+        ctx.saveGState()
+        defer { ctx.restoreGState() }
+        if glow { ctx.setShadow(offset: .zero, blur: 8, color: Self.color(c, 0.9)) }
+        ctx.setStrokeColor(Self.color(c, alpha))
+        ctx.setLineWidth(width)
+        ctx.setLineCap(to - from < 1 ? .round : .butt)
+        ctx.addArc(center: CGPoint(x: cx, y: cy), radius: r, startAngle: Self.angle(from), endAngle: Self.angle(to),
+                   clockwise: false)
+        ctx.strokePath()
+    }
+
+    func dot(_ cx: Double, _ cy: Double, _ r: Double, at turns: Double, radius: Double, _ c: RGB) {
+        let a = Double(Self.angle(turns))
+        let x = cx + cos(a) * r, y = cy + sin(a) * r
+        ctx.saveGState()
+        ctx.setShadow(offset: .zero, blur: 6, color: Self.color(c, 0.8))
+        ctx.setFillColor(Self.color(c))
+        ctx.fillEllipse(in: CGRect(x: x - radius, y: y - radius, width: 2 * radius, height: 2 * radius))
+        ctx.restoreGState()
+    }
+
+    func tick(_ cx: Double, _ cy: Double, from r0: Double, to r1: Double, at turns: Double, width: Double, _ c: RGB,
+              glow: Bool = false) {
+        let a = Double(Self.angle(turns))
+        ctx.saveGState()
+        if glow { ctx.setShadow(offset: .zero, blur: 5, color: Self.color(c, 0.9)) }
+        ctx.setStrokeColor(Self.color(c))
+        ctx.setLineWidth(width)
+        ctx.setLineCap(.round)
+        ctx.move(to: CGPoint(x: cx + cos(a) * r0, y: cy + sin(a) * r0))
+        ctx.addLine(to: CGPoint(x: cx + cos(a) * r1, y: cy + sin(a) * r1))
+        ctx.strokePath()
+        ctx.restoreGState()
+    }
+
+    func line(_ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double, _ c: RGB, width: Double) {
+        ctx.setStrokeColor(Self.color(c))
+        ctx.setLineWidth(width)
+        ctx.setLineCap(.butt)
+        ctx.move(to: CGPoint(x: x0, y: y0))
+        ctx.addLine(to: CGPoint(x: x1, y: y1))
+        ctx.strokePath()
+    }
+
+    /// A fader cap on a scale: a rounded bar with a glow.
+    func marker(_ x: Double, _ y: Double, _ c: RGB) {
+        let r = CGRect(x: x - 5, y: y - 13, width: 10, height: 26)
+        ctx.saveGState()
+        ctx.setShadow(offset: .zero, blur: 8, color: Self.color(c, 0.9))
+        gradientBox(r, top: Self.shade(c, 0.25), bottom: Self.shade(c, -0.2), border: nil, radius: 3, highlight: false)
+        ctx.restoreGState()
+        ctx.setFillColor(Self.color(Self.shade(c, 0.6)))
+        ctx.fill(CGRect(x: x - 4, y: y - 0.5, width: 8, height: 1))
+    }
+
+    /// An outlined tag; returns its width.
+    func pill(_ s: String, _ x: Double, _ y: Double, _ c: RGB) -> Double {
+        let w = width(s, 11, weight: .bold) + 14
+        let r = CGRect(x: x, y: y, width: w, height: 18)
+        gradientBox(r, top: Self.shade(c, -0.7), bottom: Self.shade(c, -0.8), border: c, radius: 9, highlight: false)
+        text(s, x + w / 2, y + 4, 11, c, .center, weight: .bold, shadow: false)
+        return w
     }
 
     // MARK: Text

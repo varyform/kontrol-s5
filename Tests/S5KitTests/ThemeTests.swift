@@ -22,6 +22,7 @@ import UniformTypeIdentifiers
         a.feedback[Address(0, .cc, Catalog.Info.jump + 6)] = 127  // 8 beats
         a.feedback[Address(0, .note, Catalog.Note.loopPush)] = 127
         a.feedback[Address(0, .note, Catalog.Note.sync)] = 127
+        a.feedback[Address(0, .cc, Catalog.Info.progress)] = 47
 
         var b = BridgeState()
         b.padMode[1] = .sections
@@ -35,6 +36,7 @@ import UniformTypeIdentifiers
         b.feedback[Address(6, .cc, Catalog.Info.meter + 1)] = 40
         b.feedback[Address(1, .cc, Catalog.Info.jump + 7)] = 127
         b.feedback[Address(9, .note, Catalog.Note.sync)] = 127  // master
+        b.feedback[Address(1, .cc, Catalog.Info.progress)] = 88
         return [("hotcues", a, .left), ("sections", b, .right)]
     }
 

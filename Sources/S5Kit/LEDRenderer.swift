@@ -117,5 +117,6 @@ public enum LEDRenderer {
         }
         set("quantize", lit(st.isOn(Address(Catalog.mixerChannel, .note, Catalog.Mixer.quantize))))
         set("snap", dim)
+        set("aux", lit(st.visualizer))
     }
 }

@@ -16,6 +16,8 @@ public struct Page: Equatable, Sendable {
     public var looping: Bool
     public var jump: String?
     public var meter: UInt8
+    /// How far the track has played, 0...1.
+    public var progress: Double?
     public var synced: Bool
     public var master: Bool
     public var shift: Bool
@@ -77,6 +79,7 @@ public struct Page: Equatable, Sendable {
         looping = note(Catalog.Note.loopPush)
         jump = single(Catalog.Info.jump, Catalog.jumpIntervals)
         meter = st.value(Address(info, .cc, Catalog.Info.meter + i)) ?? 0
+        progress = st.value(Address(ch, .cc, Catalog.Info.progress)).map { Double($0) / 127 }
         synced = note(Catalog.Note.sync)
         master = st.isOn(Address(Catalog.shiftChannel(deck), .note, Catalog.Note.sync))
         shift = st.shift[side.rawValue]

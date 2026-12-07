@@ -58,6 +58,29 @@ final class Recorder: MIDISink {
 }
 
 @Suite struct BridgeTests {
+    @Test func auxButtonTogglesTheVisualizer() {
+        let midi = Recorder()
+        let b = Bridge(midi: midi)
+        // What the S5 sends for one press from AUX off: the button, then on
+        // release its own AUX state flips on.
+        b.handle(.button("mixer_aux_toggle", pressed: true))
+        b.handle(.button("mixer_aux_toggle", pressed: false))
+        b.handle(.button("mixer_aux", pressed: true))
+        #expect(b.state.visualizer)
+        #expect(midi.sent.isEmpty, "AUX stays in the bridge")
+        b.handle(.button("right_shift", pressed: true))
+        b.handle(.button("mixer_aux_toggle", pressed: true))
+        b.handle(.button("mixer_aux_toggle", pressed: false))
+        b.handle(.button("mixer_aux", pressed: false))
+        #expect(b.state.visualizer && b.state.visualizerSkips == 1)
+        b.handle(.button("right_shift", pressed: false))
+        b.handle(.button("mixer_aux_toggle", pressed: true))
+        b.handle(.button("mixer_aux_toggle", pressed: false))
+        b.handle(.button("mixer_aux", pressed: true))
+        #expect(!b.state.visualizer)
+        #expect(LEDRenderer.render(b.state).mixer[S5Layout.mixerLEDs["aux"]!] == LEDRenderer.dim)
+    }
+
     @Test func shiftedReleaseGoesWherePressWent() {
         let midi = Recorder()
         let b = Bridge(midi: midi)

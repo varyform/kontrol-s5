@@ -11,6 +11,14 @@
   Carbon, Midnight, Studio and Arcade. They add gradients, generated textures,
   bevelled or glowing pads and segmented meters, dithered so gradients don't
   band on the S5's 16-bit screens.
+- Orbit, a theme with its own layout: the deck as a platter with the track's
+  progress round its rim and the level inside it, tempo on a pitch-fader
+  scale, loop and jump as chips.
+- AUX turns both screens into a visualizer: comets, plasma, waves, a star
+  warp and a spectrogram, flowing from one screen to the other. It listens to
+  what the Mac plays (macOS 14.2+, after you allow recording system audio):
+  levels, spectrum, waveform and kicks. Otherwise it follows djay's deck
+  levels. Shift+AUX skips to the next effect. AUX no longer sends MIDI.
 
 ## 0.2.0 — 2026-12-07
 

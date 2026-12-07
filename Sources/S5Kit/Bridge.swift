@@ -27,6 +27,9 @@ public struct BridgeState: Sendable {
     public var focus = Side.left
     /// Last value Djay reported (or the bridge sent) per address.
     public var feedback: [Address: UInt8] = [:]
+    /// AUX shows the visualizer on both screens; Shift+AUX asks for the next effect.
+    public var visualizer = false
+    public var visualizerSkips = 0
 
     public init() {}
 
@@ -208,7 +211,19 @@ public final class Bridge {
     }
 
     private func mixerButton(_ name: String, _ pressed: Bool) {
-        if name.hasPrefix("mixer_cue_"), let d = Self.deckNumber(name.dropFirst(10)) {
+        if name == "mixer_aux_toggle" {
+            // The AUX button itself. (`mixer_aux` is an on/off state the S5
+            // keeps and flips on release; it's ignored.)
+            if pressed {
+                if state.shift.contains(true) {
+                    if state.visualizer { state.visualizerSkips += 1 } else { state.visualizer = true }
+                } else {
+                    state.visualizer.toggle()
+                }
+            }
+        } else if name == "mixer_aux" {
+            // AUX's latched state; see above.
+        } else if name.hasPrefix("mixer_cue_"), let d = Self.deckNumber(name.dropFirst(10)) {
             press(name, pressed, Address(Catalog.mixerChannel, .note, Catalog.Mixer.cue + UInt8(d - 1)))
         } else if name.hasPrefix("mixer_filter_on_"), let d = Self.deckNumber(name.dropFirst(16)) {
             if pressed {

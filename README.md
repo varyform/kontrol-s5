@@ -28,8 +28,10 @@ what djay sends back.
 4. Optionally turn on **Open at Login**.
 
 The menu shows whether the S5, its screens and the MIDI port are working,
-and picks the screens' theme: Classic, Graphite, Carbon, Midnight, Studio or
-Arcade.
+and picks the screens' theme: Classic, Graphite, Carbon, Midnight, Studio,
+Arcade or Orbit. Orbit has its own layout: the deck as a platter with the
+track's progress round its rim and the level inside, tempo on a pitch-fader
+scale.
 
 ## Controls
 
@@ -73,11 +75,18 @@ Mixer:
 - **CUE** buttons control headphone cue.
 - **◀ / ▶ under each gain**: that deck's FX on/off / Neural Mix EQ mode.
 - **QUANTIZE** toggles djay's quantize.
+- **AUX** turns both screens into a visualizer: comets, plasma, waves, a star
+  warp and a spectrogram that flow from one screen to the other. It listens
+  to what the Mac plays (macOS 14.2+; it asks once for permission to record
+  system audio) and follows the levels, the spectrum, the waveform and the
+  kicks; without that it follows djay's deck levels. It changes effect every
+  20 seconds; **Shift+AUX** skips to the next one. Press AUX again for the
+  decks.
 - **TEMPO** turns the tempo of the deck last touched; pushing it resets the
   tempo.
 - **Level meters** show the channel levels.
 
-Unassigned controls (SNAP, AUX, the first left screen button) send on MIDI
+Unassigned controls (SNAP, the first left screen button) send on MIDI
 channel 16, so they can be MIDI-learned in djay.
 
 ## Development
@@ -104,7 +113,9 @@ To see the raw controls, quit the app and run
 `"dist/Kontrol S5 Bridge.app/Contents/MacOS/KontrolS5" monitor`.
 `KontrolS5 mapping <file>` writes the djay mapping to a file.
 `S5_THEME_PREVIEW=<dir> swift test --filter writesPreviews` renders every
-theme to PNGs as the S5 shows them.
+theme to PNGs as the S5 shows them;
+`S5_VIS_PREVIEW=<dir> swift test -c release --filter writesVisualizerPreviews`
+writes PNG frames of each visualizer effect.
 
 ## Credits
 
