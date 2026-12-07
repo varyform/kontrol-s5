@@ -44,27 +44,35 @@ and the pads as a row of chrome piano keys.
 Every theme, left screen deck A playing with hotcues, right screen deck B
 paused in SECTIONS mode:
 
-| | |
+| Classic | Graphite (default) |
 |---|---|
 | ![Classic](docs/screens/theme-classic.png) | ![Graphite](docs/screens/theme-graphite.png) |
-| Classic | Graphite (default) |
-| ![Carbon](docs/screens/theme-carbon.png) | ![Midnight](docs/screens/theme-midnight.png) |
+
 | Carbon | Midnight |
-| ![Studio](docs/screens/theme-studio.png) | ![Arcade](docs/screens/theme-arcade.png) |
+|---|---|
+| ![Carbon](docs/screens/theme-carbon.png) | ![Midnight](docs/screens/theme-midnight.png) |
+
 | Studio | Arcade |
-| ![Orbit](docs/screens/theme-orbit.png) | ![Radio](docs/screens/theme-radio.png) |
+|---|---|
+| ![Studio](docs/screens/theme-studio.png) | ![Arcade](docs/screens/theme-arcade.png) |
+
 | Orbit | Radio |
+|---|---|
+| ![Orbit](docs/screens/theme-orbit.png) | ![Radio](docs/screens/theme-radio.png) |
 
 The AUX visualizer and the screensaver use both screens as one picture:
 
-| | |
+| Visualizer: Comets | Visualizer: Plasma |
 |---|---|
 | ![Comets](docs/screens/visualizer-comets.png) | ![Plasma](docs/screens/visualizer-plasma.png) |
-| Visualizer: Comets | Visualizer: Plasma |
-| ![Waves](docs/screens/visualizer-waves.png) | ![Warp](docs/screens/visualizer-warp.png) |
+
 | Visualizer: Waves | Visualizer: Warp |
-| ![Spectrum](docs/screens/visualizer-spectrum.png) | ![Screensaver](docs/screens/screensaver.png) |
+|---|---|
+| ![Waves](docs/screens/visualizer-waves.png) | ![Warp](docs/screens/visualizer-warp.png) |
+
 | Visualizer: Spectrum | Screensaver: Mystify |
+|---|---|
+| ![Spectrum](docs/screens/visualizer-spectrum.png) | ![Screensaver](docs/screens/screensaver.png) |
 
 ## Controls
 
