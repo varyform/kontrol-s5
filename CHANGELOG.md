@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A screensaver: once no deck has played and the S5 sat untouched for 10
+  seconds, its screens go black with Mystify, lines or Bézier curves bouncing
+  across both screens. Playing a deck or touching any control wakes them.
 - Radio, a theme styled as an old radio-cassette: a backlit VU meter on the
   deck level, lamps for play, sync, master and shift, amber windows for key
   and loop, the pad mode as a band selector, a tuning dial with tempo and

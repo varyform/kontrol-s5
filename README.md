@@ -87,6 +87,10 @@ Mixer:
 - **TEMPO** turns the tempo of the deck last touched; pushing it resets the
   tempo.
 - **Level meters** show the channel levels.
+- **Screensaver**: when no deck has played and the S5 sat untouched for 10
+  seconds, the screens go black with Mystify (bouncing lines or Bézier
+  curves trailing echoes, across both screens). Play a deck or touch any
+  control to wake them; that control still does its job.
 
 Unassigned controls (SNAP, the first left screen button) send on MIDI
 channel 16, so they can be MIDI-learned in djay.
@@ -119,7 +123,9 @@ To see the raw controls, quit the app and run
 `S5_THEME_PREVIEW=<dir> swift test --filter writesPreviews` renders every
 theme to PNGs as the S5 shows them;
 `S5_VIS_PREVIEW=<dir> swift test -c release --filter writesVisualizerPreviews`
-writes PNG frames of each visualizer effect.
+writes PNG frames of each visualizer effect, and
+`S5_VIS_PREVIEW=<dir> swift test --filter ScreensaverTests` of the
+screensaver.
 
 ## Credits
 

@@ -33,6 +33,10 @@ final class Engine {
     /// System audio for the visualizer (a `SystemAudio` on macOS 14.2+).
     @ObservationIgnored private var systemAudio: AnyObject?
     @ObservationIgnored private var visualizerOn = false
+    /// Mystify on the screens once nothing has played and the S5 sat untouched
+    /// this long (short for now, while trying it out).
+    @ObservationIgnored private var idle = Idle(after: 10)
+    private var now: Double { ProcessInfo.processInfo.systemUptime }
 
     func start() {
         do {
@@ -74,12 +78,15 @@ final class Engine {
         decoder = InputDecoder()
         sentLEDs = [:]
         lastPages = []
+        idle.touched(now: now)
         if yes { screenWorker.invalidate() }
     }
 
     private func received(_ report: [UInt8]) {
         guard let bridge else { return }
-        for event in decoder.decode(report) { bridge.handle(event) }
+        let events = decoder.decode(report)
+        if !events.isEmpty { idle.touched(now: now) }
+        for event in events { bridge.handle(event) }
     }
 
     private func tick() {
@@ -103,6 +110,15 @@ final class Engine {
             return
         }
         screenWorker.hideVisualizer()
+        let playing = (0..<4).contains {
+            bridge.state.isOn(Address(Catalog.infoChannel, .cc, Catalog.Info.playing + UInt8($0)))
+        }
+        if idle.update(now: now, playing: playing) {
+            screenWorker.showScreensaver()
+            lastPages = []
+            return
+        }
+        screenWorker.hideScreensaver()
         let pages = Side.allCases.map { Page(bridge.state, $0) }
         if pages != lastPages {
             lastPages = pages

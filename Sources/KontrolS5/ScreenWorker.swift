@@ -15,6 +15,7 @@ final class ScreenWorker: @unchecked Sendable {
     private var wanted: [Page?] = [nil, nil]
     private var theme = Theme.graphite
     private var visual: (levels: [Double], skips: Int)?
+    private var saving = false
     private var audio: AudioAnalyzer?
     private var scheduled = false
     // Used on `queue` only:
@@ -23,6 +24,7 @@ final class ScreenWorker: @unchecked Sendable {
     private var service: ScreenTransport?
     private var retryAt = Date.distantPast
     private var visualizer: Visualizer?
+    private var screensaver: Screensaver?
     private let clock = ContinuousClock()
     private lazy var epoch = clock.now
     private var frameCount = 0
@@ -55,6 +57,23 @@ final class ScreenWorker: @unchecked Sendable {
         let was = lock.withLock {
             defer { visual = nil }
             return visual != nil
+        }
+        if was { invalidate() }
+    }
+
+    /// Mystify on both screens until `hideScreensaver`; the visualizer wins over it.
+    func showScreensaver() {
+        let start = lock.withLock {
+            defer { saving = true }
+            return !saving
+        }
+        if start { kick() }
+    }
+
+    func hideScreensaver() {
+        let was = lock.withLock {
+            defer { saving = false }
+            return saving
         }
         if was { invalidate() }
     }
@@ -99,15 +118,20 @@ final class ScreenWorker: @unchecked Sendable {
     }
 
     private func drain() {
-        let (pages, visual) = lock.withLock { (wanted, self.visual) }
+        let (pages, visual, saving) = lock.withLock { (wanted, self.visual, self.saving) }
         var pause = 0.0
         if ensureService() {
             if let visual {
                 let started = Date()
                 drawVisualizer(visual.levels, visual.skips)
                 pause = max(0, 1.0 / 30 - Date().timeIntervalSince(started))
+            } else if saving {
+                let started = Date()
+                drawScreensaver()
+                pause = max(0, 1.0 / 30 - Date().timeIntervalSince(started))
             } else {
                 visualizer = nil
+                screensaver = nil
                 for (screen, page) in pages.enumerated() {
                     guard let page, page != drawn[screen] else { continue }
                     if !draw(page, on: screen) { break }
@@ -117,7 +141,7 @@ final class ScreenWorker: @unchecked Sendable {
         lock.withLock {
             scheduled = false
             // The visualizer's next frame, pages that came in while drawing, or a failed draw to retry.
-            let again = self.visual != nil || zip(wanted, drawn).contains { $0 != nil && $0 != $1 }
+            let again = self.visual != nil || self.saving || zip(wanted, drawn).contains { $0 != nil && $0 != $1 }
             if again {
                 scheduled = true
                 let delay: Double = service == nil || retryAt > Date() ? 1 : pause
@@ -145,6 +169,19 @@ final class ScreenWorker: @unchecked Sendable {
             frameCount = 0
             fpsSince = Date()
         }
+    }
+
+    private func drawScreensaver() {
+        if screensaver == nil {
+            screensaver = Screensaver()
+            log.info("screensaver: \(self.screensaver!.modeName, privacy: .public)")
+        }
+        let elapsed = clock.now - epoch
+        let time = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+        for (screen, px) in screensaver!.frame(time: time).enumerated() {
+            guard push(ScreenFrame.rgb565(px, dither: false), on: screen) else { return }
+        }
+        drawn = [nil, nil]
     }
 
     private func ensureService() -> Bool {
