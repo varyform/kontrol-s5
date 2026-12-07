@@ -1,3 +1,5 @@
+<img src="docs/screens/app-icon.png" width="128" align="right" alt="">
+
 # Kontrol S5 Bridge
 
 A macOS menu bar app that makes the Native Instruments **Traktor Kontrol S5**
@@ -8,6 +10,8 @@ djay only speaks MIDI and the S5 only speaks HID, so the bridge sits in the
 middle. It reads the S5 over HID and sends MIDI to djay on a virtual port
 called **Kontrol S5 Bridge**. It lights the LEDs and draws the screens from
 what djay sends back.
+
+![Both S5 screens in the Orbit theme: deck A playing with hotcues, deck B paused in SECTIONS mode](docs/screens/theme-orbit.png)
 
 ## Requirements
 
@@ -34,6 +38,33 @@ the track's progress round its rim and the level inside, tempo on a
 pitch-fader scale. Radio is an old radio-cassette: a backlit VU meter for the
 level, a tuning dial for tempo and track position, lamps for play and sync,
 and the pads as a row of chrome piano keys.
+
+## Screens
+
+Every theme, left screen deck A playing with hotcues, right screen deck B
+paused in SECTIONS mode:
+
+| | |
+|---|---|
+| ![Classic](docs/screens/theme-classic.png) | ![Graphite](docs/screens/theme-graphite.png) |
+| Classic | Graphite (default) |
+| ![Carbon](docs/screens/theme-carbon.png) | ![Midnight](docs/screens/theme-midnight.png) |
+| Carbon | Midnight |
+| ![Studio](docs/screens/theme-studio.png) | ![Arcade](docs/screens/theme-arcade.png) |
+| Studio | Arcade |
+| ![Orbit](docs/screens/theme-orbit.png) | ![Radio](docs/screens/theme-radio.png) |
+| Orbit | Radio |
+
+The AUX visualizer and the screensaver use both screens as one picture:
+
+| | |
+|---|---|
+| ![Comets](docs/screens/visualizer-comets.png) | ![Plasma](docs/screens/visualizer-plasma.png) |
+| Visualizer: Comets | Visualizer: Plasma |
+| ![Waves](docs/screens/visualizer-waves.png) | ![Warp](docs/screens/visualizer-warp.png) |
+| Visualizer: Waves | Visualizer: Warp |
+| ![Spectrum](docs/screens/visualizer-spectrum.png) | ![Screensaver](docs/screens/screensaver.png) |
+| Visualizer: Spectrum | Screensaver: Mystify |
 
 ## Controls
 
@@ -132,7 +163,8 @@ theme to PNGs as the S5 shows them;
 `S5_VIS_PREVIEW=<dir> swift test -c release --filter writesVisualizerPreviews`
 writes PNG frames of each visualizer effect, and
 `S5_VIS_PREVIEW=<dir> swift test --filter ScreensaverTests` of the
-screensaver.
+screensaver. The pictures in `docs/screens` come from these, each pair of
+screens joined side by side.
 
 ## Credits
 
