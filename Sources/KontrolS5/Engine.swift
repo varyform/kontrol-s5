@@ -1,0 +1,107 @@
+import AppKit
+import Observation
+import os
+import S5Kit
+
+/// Runs the bridge on the main thread: S5 input to Djay MIDI, Djay feedback
+/// to LEDs and screens.
+private let log = Logger(subsystem: "info.varyform.kontrols5", category: "engine")
+
+@MainActor
+@Observable
+final class Engine {
+    private(set) var controller = "Looking for the S5…" { didSet { log.notice("controller: \(self.controller, privacy: .public)") } }
+    private(set) var screens = "waiting" { didSet { log.notice("screens: \(self.screens, privacy: .public)") } }
+    private(set) var midiStatus = "starting" { didSet { log.notice("MIDI: \(self.midiStatus, privacy: .public)") } }
+
+    @ObservationIgnored private let hid = HIDController()
+    @ObservationIgnored private var midi: VirtualMIDI?
+    @ObservationIgnored private var bridge: Bridge?
+    @ObservationIgnored private var decoder = InputDecoder()
+    @ObservationIgnored private let screenWorker = ScreenWorker()
+    @ObservationIgnored private var sentLEDs: [UInt8: [UInt8]] = [:]
+    @ObservationIgnored private var lastPages: [Page] = []
+    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var ticks = 0
+
+    func start() {
+        do {
+            let midi = try VirtualMIDI(name: DjayMapping.portName) { [weak self] message in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.bridge?.feedback(message) } }
+            }
+            self.midi = midi
+            bridge = Bridge(midi: midi)
+            midiStatus = "“\(DjayMapping.portName)”"
+        } catch {
+            midiStatus = "unavailable: \(error)"
+        }
+
+        screenWorker.onStatus = { [weak self] status in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.screens = status } }
+        }
+        hid.onConnect = { [weak self] connected in self?.connected(connected) }
+        hid.onReport = { [weak self] report in self?.received(report) }
+        hid.start()
+
+        let timer = Timer(timeInterval: 0.015, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    /// Dark LEDs and blank screens, so the S5 doesn't look alive after quitting.
+    func stop() {
+        timer?.invalidate()
+        for (id, bytes) in LEDFrame().reports { hid.send(report: id, bytes) }
+        screenWorker.blank()
+    }
+
+    private func connected(_ yes: Bool) {
+        controller = yes ? "S5 connected" : "S5 not connected"
+        decoder = InputDecoder()
+        sentLEDs = [:]
+        lastPages = []
+        if yes { screenWorker.invalidate() }
+    }
+
+    private func received(_ report: [UInt8]) {
+        guard let bridge else { return }
+        for event in decoder.decode(report) { bridge.handle(event) }
+    }
+
+    private func tick() {
+        guard let bridge, hid.isConnected else { return }
+        for (id, bytes) in LEDRenderer.render(bridge.state).reports where sentLEDs[id] != bytes {
+            if hid.send(report: id, bytes) { sentLEDs[id] = bytes }
+        }
+        // Screens at about 30 frames a second.
+        ticks += 1
+        guard ticks % 2 == 0 else { return }
+        let pages = Side.allCases.map { Page(bridge.state, $0) }
+        if pages != lastPages {
+            lastPages = pages
+            screenWorker.show(pages)
+        }
+    }
+
+    /// Writes the Djay mapping and opens it in Djay, which imports it.
+    func installMapping() {
+        do {
+            let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                  appropriateFor: nil, create: true)
+                .appendingPathComponent("Kontrol S5 Bridge", isDirectory: true)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let file = dir.appendingPathComponent("\(DjayMapping.portName).djayMidiMapping")
+            try DjayMapping.data().write(to: file)
+            if let djay = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.algoriddim.djay-iphone-free") {
+                NSWorkspace.shared.open([file], withApplicationAt: djay, configuration: NSWorkspace.OpenConfiguration())
+            } else {
+                NSWorkspace.shared.activateFileViewerSelecting([file])
+            }
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.runModal()
+        }
+    }
+}

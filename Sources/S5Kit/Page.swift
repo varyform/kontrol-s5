@@ -1,0 +1,118 @@
+/// Everything one deck screen shows; a screen is redrawn only when its page changes.
+public struct Page: Equatable, Sendable {
+    public struct Pad: Equatable, Sendable {
+        public var label: String
+        public var color: RGB
+        public var on: Bool
+    }
+
+    public var deck: Int
+    public var loaded: Bool?
+    public var playing: Bool
+    public var key: String?
+    /// (percent, ±range)
+    public var tempo: Tempo?
+    public var loopSize: String?
+    public var looping: Bool
+    public var jump: String?
+    public var meter: UInt8
+    public var synced: Bool
+    public var master: Bool
+    public var shift: Bool
+    public var mode: PadMode
+    public var pads: [Pad]
+
+    public struct Tempo: Equatable, Sendable {
+        public var percent: Double
+        public var range: Int
+    }
+
+    public init(_ st: BridgeState, _ side: Side) {
+        let deck = st.deck(side)
+        let i = UInt8(deck - 1)
+        let ch = Catalog.deckChannel(deck)
+        let info = Catalog.infoChannel
+        func note(_ n: UInt8) -> Bool { st.isOn(Address(ch, .note, n)) }
+        func flag(_ a: Address) -> Bool? { st.value(a).map { $0 > 0 } }
+        /// The one interval Djay reports active, if exactly one is.
+        func single(_ base: UInt8, _ intervals: [(String, String)]) -> String? {
+            let on = intervals.indices.filter { st.isOn(Address(ch, .cc, base + UInt8($0))) }
+            return on.count == 1 ? intervals[on[0]].1 : nil
+        }
+
+        self.deck = deck
+        mode = st.padMode[side.rawValue]
+        pads = (0..<8).map { p in
+            let n = UInt8(p)
+            switch st.padMode[side.rawValue] {
+            case .hotcue:
+                let t = st.value(Address(ch, .note, Catalog.Note.hotcue + n)) ?? 0
+                return Pad(label: "\(p + 1)", color: Palette.token(t), on: t > 0)
+            case .sections:
+                // Djay sends a section's colour over MIDI, not its name.
+                let t = st.value(Address(ch, .note, Catalog.Note.section + n)) ?? 0
+                return Pad(label: "§\(p + 1)", color: Palette.token(t), on: t > 0)
+            case .loop:
+                let label = Catalog.autoLoopSizes[p].replacingOccurrences(of: "025", with: "1/4")
+                    .replacingOccurrences(of: "05", with: "1/2")
+                return Pad(label: label, color: Palette.green, on: note(Catalog.Note.autoLoop + n))
+            case .stems:
+                let stem = ["DRUMS", "BASS", "INST", "VOCAL"][p % 4]
+                return Pad(label: "\(p < 4 ? "MUTE" : "SOLO") \(stem)", color: p < 4 ? Palette.orange : Palette.blue,
+                           on: note(Catalog.Note.stems + n))
+            case .sampler:
+                return Pad(label: "S\(p + 1)", color: RGB(140, 60, 240), on: note(Catalog.Note.sampler + n))
+            }
+        }
+        loaded = flag(Address(info, .note, Catalog.Info.loaded + i))
+        playing = flag(Address(info, .cc, Catalog.Info.playing + i)) ?? note(Catalog.Note.play)
+        key = st.value(Address(ch, .cc, Catalog.Info.key)).flatMap(Catalog.keyLabel)
+        if let pos = st.value(Address(ch, .cc, Catalog.Info.tempo)),
+           let range = st.value(Address(info, .cc, Catalog.Info.tempoRange)).flatMap(Catalog.tempoRange) {
+            tempo = Tempo(percent: (Double(pos) - 63.5) / 63.5 * Double(range), range: range)
+        } else {
+            tempo = nil
+        }
+        loopSize = single(Catalog.Info.loop, Catalog.loopIntervals)
+        looping = note(Catalog.Note.loopPush)
+        jump = single(Catalog.Info.jump, Catalog.jumpIntervals)
+        meter = st.value(Address(info, .cc, Catalog.Info.meter + i)) ?? 0
+        synced = note(Catalog.Note.sync)
+        master = st.isOn(Address(Catalog.shiftChannel(deck), .note, Catalog.Note.sync))
+        shift = st.shift[side.rawValue]
+    }
+}
+
+public struct RGB: Equatable, Sendable {
+    public var r, g, b: UInt8
+    public init(_ r: UInt8, _ g: UInt8, _ b: UInt8) { (self.r, self.g, self.b) = (r, g, b) }
+}
+
+enum Palette {
+    static let background = RGB(8, 8, 12)
+    static let panel = RGB(28, 28, 36)
+    static let text = RGB(235, 235, 240)
+    static let muted = RGB(120, 120, 135)
+    static let green = RGB(40, 210, 90)
+    static let orange = RGB(255, 140, 20)
+    static let blue = RGB(40, 120, 255)
+    static let red = RGB(230, 30, 30)
+
+    /// A/B white, C/D blue, like the DECK button.
+    static func deck(_ deck: Int) -> RGB { deck <= 2 ? RGB(230, 230, 230) : blue }
+
+    static func token(_ t: UInt8) -> RGB {
+        switch t {
+        case 1: RGB(230, 30, 30)
+        case 2: RGB(255, 120, 0)
+        case 3: RGB(30, 90, 255)
+        case 4: RGB(250, 210, 0)
+        case 5: RGB(30, 200, 60)
+        case 6: RGB(240, 60, 150)
+        case 7: RGB(0, 200, 230)
+        case 8: RGB(140, 60, 240)
+        case 9: RGB(230, 230, 230)
+        default: panel
+        }
+    }
+}

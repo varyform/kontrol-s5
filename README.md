@@ -1,0 +1,111 @@
+# Kontrol S5 Bridge
+
+A macOS menu bar app that makes the Native Instruments **Traktor Kontrol S5**
+a full controller for **djay Pro 6**: every button, knob and fader, the LEDs
+and both colour screens.
+
+djay only speaks MIDI and the S5 only speaks HID, so the bridge sits in the
+middle. It reads the S5 over HID and sends MIDI to djay on a virtual port
+called **Kontrol S5 Bridge**. It lights the LEDs and draws the screens from
+what djay sends back.
+
+## Requirements
+
+- macOS 14 or later.
+- djay Pro 6.
+- NI's hardware service (NIHardwareAgent), which Traktor or Native Access
+  installs. The bridge draws the screens through it, so Traktor and the bridge
+  can share the S5.
+
+## Install
+
+1. Build the app (see Development), or unzip a release, and move
+   `Kontrol S5 Bridge.app` to Applications.
+2. Open it. A sliders icon appears in the menu bar.
+3. Choose **Install Djay Mapping…**. djay imports the mapping for the
+   *Kontrol S5 Bridge* MIDI device.
+4. Optionally turn on **Open at Login**.
+
+The menu shows whether the S5, its screens and the MIDI port are working.
+
+## Controls
+
+The left side plays decks A/C and the right side B/D; **DECK** switches
+between them. **Shift** gives the second function listed below.
+
+| Control | Does | With Shift |
+|---|---|---|
+| PLAY | play/pause | reverse while held |
+| CUE | cue | go to start |
+| SYNC | sync | make sync master |
+| FLUX | slip on/off | slip while held |
+| BROWSE turn / push | scroll library / load to deck | sources / preview |
+| ◀ (back) | library back | |
+| LOOP turn / push | loop size / loop on/off | move loop / reloop |
+| Touchstrip | pitch bend (LEDs show track progress) | seek |
+| HOTCUE pads | hotcues 1–8 in their colours | delete hotcue |
+| FREEZE pads | stem mute (top row) / solo (bottom row) | |
+| REMIX pads | sampler 1–8 | |
+| FX buttons | FX on, effects 1–3 on | select effect |
+| FX knobs | wet/dry, effect parameters 1–3 | |
+
+Screen buttons:
+
+| | Left column | Right column |
+|---|---|---|
+| 1 | *(unassigned)* | show/hide library |
+| 2 | previous section (Shift: first) | beat jump back |
+| 3 | next section | beat jump forward (Shift: jump size) |
+| 4 | SECTIONS pad mode | LOOP pad mode |
+
+- **SECTIONS** pads jump to djay 6's named song sections (Intro, Drop…) in
+  their colours. Shift+pad queues the jump for the end of the phrase.
+- **LOOP** pads set loops of ¼ to 32 beats.
+
+Mixer:
+
+- **Faders, gain, EQ, crossfader** control djay's mixer.
+- **FILTER knob and FILTER ON** control djay's filter. djay's filter has no
+  off switch, so FILTER ON is emulated by centring it.
+- **CUE** buttons control headphone cue.
+- **◀ / ▶ under each gain**: that deck's FX on/off / Neural Mix EQ mode.
+- **QUANTIZE** toggles djay's quantize.
+- **TEMPO** turns the tempo of the deck last touched; pushing it resets the
+  tempo.
+- **Level meters** show the channel levels.
+
+Unassigned controls (SNAP, AUX, the first left screen button) send on MIDI
+channel 16, so they can be MIDI-learned in djay.
+
+## Development
+
+```sh
+mise run test      # S5Kit tests
+mise run build     # dist/Kontrol S5 Bridge.app, Developer ID signed
+mise run release   # notarized and stapled, plus a zip
+```
+
+- `Sources/S5Kit`: everything testable without hardware.
+  - The S5's HID layout, the input decoder, the bridge logic.
+  - The djay catalog and the mapping generator.
+  - LED and screen rendering.
+  - The S5 screen frame format and NI's service messages.
+- `Sources/KontrolS5`: the app.
+  - IOKit HID and CoreMIDI.
+  - NI's service over Mach message ports.
+  - The menu.
+
+To see the raw controls, quit the app and run
+`"dist/Kontrol S5 Bridge.app/Contents/MacOS/KontrolS5" monitor`.
+`KontrolS5 mapping <file>` writes the djay mapping to a file.
+
+## Credits
+
+- The S5's HID layout follows Serveny's notes in
+  [mixxx-traktor-s5-mapping](https://github.com/Serveny/mixxx-traktor-s5-mapping),
+  checked on a real unit.
+- NI's hardware service protocol and the colour screen format were worked out
+  by [Encdr](https://github.com/RufusIbiza/Encdr). This app reimplements them;
+  it uses no Encdr code.
+- [S4MK3-HID-MIDI-BRIDGE](https://github.com/jtoronto/S4MK3-HID-MIDI-BRIDGE)
+  showed the approach and the djay outputs for the S4 MK3.

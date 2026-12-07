@@ -1,0 +1,56 @@
+#!/bin/bash
+# Builds dist/Kontrol S5 Bridge.app, signed with the Developer ID certificate.
+#   bin/build-app            local build: signed, no timestamp or notarization
+#   bin/build-app --release  timestamped, notarized and stapled
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+APP_NAME="Kontrol S5 Bridge"
+BUNDLE_ID="info.varyform.kontrols5"
+VERSION="0.2.0"
+TEAM="535S292559"
+NOTARY_PROFILE="${NOTARY_PROFILE:-hive-notary}"
+RELEASE=false
+[[ "${1:-}" == "--release" ]] && RELEASE=true
+
+swift build -c release
+BIN="$(swift build -c release --show-bin-path)/KontrolS5"
+
+APP="dist/$APP_NAME.app"
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN" "$APP/Contents/MacOS/KontrolS5"
+cat > "$APP/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
+  <key>CFBundleName</key><string>$APP_NAME</string>
+  <key>CFBundleDisplayName</key><string>$APP_NAME</string>
+  <key>CFBundleExecutable</key><string>KontrolS5</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$(git rev-list --count HEAD 2>/dev/null || echo 1)</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHumanReadableCopyright</key><string>Oleh Khomei</string>
+</dict>
+</plist>
+EOF
+
+IDENTITY="$(security find-identity -v -p codesigning | grep -o "\"Developer ID Application: [^\"]*($TEAM)\"" | head -1 | tr -d '"')"
+[[ -n "$IDENTITY" ]] || { echo "No Developer ID Application certificate for team $TEAM" >&2; exit 1; }
+if $RELEASE; then
+  codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
+  ZIP="dist/$APP_NAME.zip"
+  ditto -c -k --keepParent "$APP" "$ZIP"
+  xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$APP"
+  rm "$ZIP"
+  ditto -c -k --keepParent "$APP" "dist/$APP_NAME $VERSION.zip"
+else
+  codesign --force --options runtime --timestamp=none --sign "$IDENTITY" "$APP"
+fi
+codesign --verify --strict "$APP"
+echo "Built $APP"

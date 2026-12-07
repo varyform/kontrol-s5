@@ -1,0 +1,12 @@
+# Swift comes with Xcode. Tasks: `mise run test`, `mise run build`, `mise run release`.
+[tasks.test]
+description = "Run the S5Kit tests"
+run = "swift test"
+
+[tasks.build]
+description = "Build dist/Kontrol S5 Bridge.app, signed for local use"
+run = "bin/build-app"
+
+[tasks.release]
+description = "Build, notarize and staple the app, zipped for sharing"
+run = "bin/build-app --release"
