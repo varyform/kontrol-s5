@@ -16,6 +16,7 @@ final class ScreenWorker: @unchecked Sendable {
     private var theme = Theme.graphite
     private var visual: (levels: [Double], skips: Int)?
     private var saving = false
+    private var brightness = 1.0
     private var audio: AudioAnalyzer?
     private var scheduled = false
     // Used on `queue` only:
@@ -76,6 +77,19 @@ final class ScreenWorker: @unchecked Sendable {
             return saving
         }
         if was { invalidate() }
+    }
+
+    func setBrightness(_ b: Double) {
+        let changed = lock.withLock {
+            defer { brightness = b }
+            return brightness != b
+        }
+        if changed { invalidate() }
+    }
+
+    /// The S5's pixel format, at the chosen brightness.
+    private func frame(_ px: Pixels, dither: Bool) -> [UInt8] {
+        ScreenFrame.rgb565(px.dimmed(by: lock.withLock { brightness }), dither: dither)
     }
 
     func setTheme(_ t: Theme) {
@@ -159,7 +173,7 @@ final class ScreenWorker: @unchecked Sendable {
         let features = heard ? audio!.features(time: time) : AudioFeatures.levels(levels)
         let frames = visualizer!.frame(time: time, audio: features, skips: skips)
         for (screen, px) in frames.enumerated() {
-            guard push(ScreenFrame.rgb565(px, dither: true), on: screen) else { return }
+            guard push(frame(px, dither: true), on: screen) else { return }
         }
         // Pages redraw in full once the visualizer stops.
         drawn = [nil, nil]
@@ -179,7 +193,7 @@ final class ScreenWorker: @unchecked Sendable {
         let elapsed = clock.now - epoch
         let time = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
         for (screen, px) in screensaver!.frame(time: time).enumerated() {
-            guard push(ScreenFrame.rgb565(px, dither: false), on: screen) else { return }
+            guard push(frame(px, dither: false), on: screen) else { return }
         }
         drawn = [nil, nil]
     }
@@ -217,7 +231,7 @@ final class ScreenWorker: @unchecked Sendable {
 
     private func draw(_ page: Page, on screen: Int) -> Bool {
         let theme = lock.withLock { self.theme }
-        let image = ScreenFrame.rgb565(PageRenderer.render(page, theme: theme), dither: theme.dither)
+        let image = frame(PageRenderer.render(page, theme: theme), dither: theme.dither)
         guard push(image, on: screen) else { return false }
         drawn[screen] = page
         return true

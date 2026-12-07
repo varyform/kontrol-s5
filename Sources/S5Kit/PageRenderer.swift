@@ -11,6 +11,15 @@ public struct Pixels: Equatable, Sendable {
 
     public init(rgba: [UInt8]) { self.rgba = rgba }
 
+    /// Darkened to `factor` (0...1), for the brightness setting.
+    public func dimmed(by factor: Double) -> Pixels {
+        guard factor < 1 else { return self }
+        let k = UInt16(max(0, min(1, factor)) * 256)
+        var out = rgba
+        for i in out.indices where i % 4 != 3 { out[i] = UInt8((UInt16(out[i]) * k) >> 8) }
+        return Pixels(rgba: out)
+    }
+
     public static func filled(_ c: RGB) -> Pixels {
         var px = [UInt8](repeating: 255, count: width * height * 4)
         for i in stride(from: 0, to: px.count, by: 4) { (px[i], px[i + 1], px[i + 2]) = (c.r, c.g, c.b) }

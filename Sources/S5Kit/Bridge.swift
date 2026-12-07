@@ -33,6 +33,9 @@ public struct BridgeState: Sendable {
     /// Screen theme steps asked for on the S5 (the top-left screen button: +1,
     /// with Shift −1); the app applies and remembers them.
     public var themeSteps = 0
+    /// Brightness steps asked for on the S5 (the right deck's top-left screen
+    /// button: +1 is a step darker, with Shift −1 a step brighter).
+    public var brightnessSteps = 0
 
     public init() {}
 
@@ -164,7 +167,11 @@ public final class Bridge {
             }
             return
         case "settings":
-            if pressed { state.themeSteps += state.shift[i] ? -1 : 1 }
+            // Left deck: screen theme; right deck: brightness.
+            if pressed {
+                let step = state.shift[i] ? -1 : 1
+                if side == .left { state.themeSteps += step } else { state.brightnessSteps += step }
+            }
             return
         case "display_3", "display_4":
             // Beat jump by Djay's jump size; with Shift, change the size.

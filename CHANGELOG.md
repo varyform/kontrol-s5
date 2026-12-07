@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Brightness for the S5's LEDs and screens: the right deck's top-left screen
+  button steps it down (100, 60, 30, 10%), Shift steps it up; also in the
+  menu, and remembered.
 - An app icon: a small S5 with glowing screens, colour pads and two faders,
   made in Icon Composer so it follows the light, dark and clear looks.
 - The top-left screen button switches the screen theme (Shift goes back),

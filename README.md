@@ -60,11 +60,16 @@ Screen buttons:
 
 | | Left column | Right column |
 |---|---|---|
-| 1 | next screen theme (Shift: previous) | show/hide library |
+| 1 | left deck: next screen theme (Shift: previous); right deck: brightness | show/hide library |
 | 2 | previous section (Shift: first) | beat jump back |
 | 3 | next section | beat jump forward (Shift: jump size) |
 | 4 | SECTIONS pad mode | LOOP pad mode |
 
+- **Brightness** (right deck, top-left screen button) dims every LED and both
+  screens a step per press: 100, 60, 30, 10% and round to full; Shift goes a
+  step brighter. It's also in the menu, and remembered. With NI's hardware
+  agent running, the left deck's button dims too: that's the agent's own
+  brightness control (`mise run ni-off` stops it).
 - **SECTIONS** pads jump to djay 6's named song sections (Intro, Drop…) in
   their colours. Shift+pad queues the jump for the end of the phrase.
 - **LOOP** pads set loops of ¼ to 32 beats.

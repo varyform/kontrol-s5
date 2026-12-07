@@ -5,6 +5,16 @@ public struct LEDFrame: Equatable, Sendable {
 
     public init() {}
 
+    /// Every LED at `factor` of its brightness (0...1).
+    public func scaled(by factor: Double) -> LEDFrame {
+        guard factor < 1 else { return self }
+        func scale(_ b: [UInt8]) -> [UInt8] { b.map { UInt8((Double($0) * factor).rounded()) } }
+        var f = self
+        f.decks = decks.map(scale)
+        f.mixer = scale(mixer)
+        return f
+    }
+
     /// (report ID, bytes) for each report.
     public var reports: [(UInt8, [UInt8])] {
         [(S5Layout.leftDeckReportID, decks[0]), (S5Layout.rightDeckReportID, decks[1]), (S5Layout.mixerReportID, mixer)]

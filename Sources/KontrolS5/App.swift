@@ -41,6 +41,9 @@ private struct Menu: View {
         Picker("Screen Theme", selection: Binding(get: { engine.theme.id }, set: { engine.theme = Theme.named($0) })) {
             ForEach(Theme.all) { Text($0.name).tag($0.id) }
         }
+        Picker("Brightness", selection: Binding(get: { engine.brightness }, set: { engine.brightness = $0 })) {
+            ForEach(Engine.brightnessLevels.indices, id: \.self) { Text("\(Int(Engine.brightnessLevels[$0] * 100))%").tag($0) }
+        }
         Button("Install Djay Mapping…") { engine.installMapping() }
         Toggle("Open at Login", isOn: $openAtLogin)
             .onChange(of: openAtLogin) { _, on in

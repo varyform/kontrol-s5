@@ -19,6 +19,15 @@ final class Engine {
             screenWorker.setTheme(theme)
         }
     }
+    /// LED and screen brightness, a step of `Engine.brightnessLevels`, remembered between launches.
+    static let brightnessLevels = [1.0, 0.6, 0.3, 0.1]
+    var brightness = min(UserDefaults.standard.integer(forKey: "brightness"), Engine.brightnessLevels.count - 1) {
+        didSet {
+            UserDefaults.standard.set(brightness, forKey: "brightness")
+            screenWorker.setBrightness(Self.brightnessLevels[brightness])
+            sentLEDs = [:]
+        }
+    }
     private(set) var midiStatus = "starting" { didSet { log.notice("MIDI: \(self.midiStatus, privacy: .public)") } }
 
     @ObservationIgnored private let hid = HIDController()
@@ -34,6 +43,7 @@ final class Engine {
     @ObservationIgnored private var systemAudio: AnyObject?
     @ObservationIgnored private var visualizerOn = false
     @ObservationIgnored private var themeSteps = 0
+    @ObservationIgnored private var brightnessSteps = 0
     /// Mystify on the screens once nothing has played and the S5 sat untouched
     /// this long (short for now, while trying it out).
     @ObservationIgnored private var idle = Idle(after: 10)
@@ -52,6 +62,7 @@ final class Engine {
         }
 
         screenWorker.setTheme(theme)
+        screenWorker.setBrightness(Self.brightnessLevels[brightness])
         screenWorker.onStatus = { [weak self] status in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.screens = status } }
         }
@@ -92,7 +103,15 @@ final class Engine {
 
     private func tick() {
         guard let bridge, hid.isConnected else { return }
-        for (id, bytes) in LEDRenderer.render(bridge.state).reports where sentLEDs[id] != bytes {
+        if bridge.state.brightnessSteps != brightnessSteps {
+            // Darker on each press, round to full again; Shift goes back up and stops at full.
+            let n = Self.brightnessLevels.count
+            let delta = bridge.state.brightnessSteps - brightnessSteps
+            brightness = delta > 0 ? (brightness + delta) % n : max(0, brightness + delta)
+            brightnessSteps = bridge.state.brightnessSteps
+        }
+        let leds = LEDRenderer.render(bridge.state).scaled(by: Self.brightnessLevels[brightness])
+        for (id, bytes) in leds.reports where sentLEDs[id] != bytes {
             if hid.send(report: id, bytes) { sentLEDs[id] = bytes }
         }
         if bridge.state.themeSteps != themeSteps {

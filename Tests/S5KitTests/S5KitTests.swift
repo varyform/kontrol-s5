@@ -58,17 +58,35 @@ final class Recorder: MIDISink {
 }
 
 @Suite struct BridgeTests {
-    @Test func topLeftScreenButtonStepsTheTheme() {
+    @Test func topLeftScreenButtonsSetThemeAndBrightness() {
         let midi = Recorder()
         let b = Bridge(midi: midi)
         b.handle(.button("left_settings", pressed: true))
         b.handle(.button("left_settings", pressed: false))
-        b.handle(.button("right_settings", pressed: true))
+        b.handle(.button("left_settings", pressed: true))
         #expect(b.state.themeSteps == 2)
         b.handle(.button("left_shift", pressed: true))
         b.handle(.button("left_settings", pressed: true))
         #expect(b.state.themeSteps == 1)
-        #expect(midi.sent.isEmpty, "theme switching stays in the bridge")
+        // The right deck's one sets the brightness instead.
+        b.handle(.button("right_settings", pressed: true))
+        b.handle(.button("right_settings", pressed: false))
+        b.handle(.button("right_shift", pressed: true))
+        b.handle(.button("right_settings", pressed: true))
+        b.handle(.button("right_settings", pressed: true))
+        #expect(b.state.themeSteps == 1 && b.state.brightnessSteps == -1)
+        #expect(midi.sent.isEmpty, "theme and brightness stay in the bridge")
+    }
+
+    @Test func dimmingScalesLEDsAndPixels() {
+        var f = LEDFrame()
+        f.decks[0][0] = 127
+        f.mixer[1] = 24
+        let d = f.scaled(by: 0.5)
+        #expect(d.decks[0][0] == 64 && d.mixer[1] == 12)
+        #expect(f.scaled(by: 1) == f)
+        let px = Pixels.filled(RGB(200, 100, 0)).dimmed(by: 0.5)
+        #expect(Array(px.rgba[0..<4]) == [100, 50, 0, 255])
     }
 
     @Test func auxButtonTogglesTheVisualizer() {
