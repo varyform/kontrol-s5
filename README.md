@@ -1,6 +1,6 @@
-<img src="docs/screens/app-icon.png" width="128" align="right" alt="">
+<p align="center"><img src="docs/screens/app-icon.png" width="128" alt=""></p>
 
-# Kontrol S5 Bridge
+<h1 align="center">Kontrol S5 Bridge</h1>
 
 A macOS menu bar app that makes the Native Instruments **Traktor Kontrol S5**
 a full controller for **djay Pro 6**: every button, knob and fader, the LEDs
