@@ -18,10 +18,11 @@ public struct Theme: Identifiable, Equatable, Sendable {
 
     /// Where things go: `tiles` is the original grid, `orbit` puts the deck in
     /// a round platter with progress and level around it.
-    public enum Layout: Sendable { case tiles, orbit }
+    /// `radio` is an old receiver: VU meter, tuning dial, piano keys.
+    public enum Layout: Sendable { case tiles, orbit, radio }
     public enum PadStyle: Sendable { case flat, bevel, glow }
     public enum MeterStyle: Sendable { case bar, segments }
-    public enum FontDesign: Sendable { case standard, rounded, monospaced }
+    public enum FontDesign: Sendable { case standard, rounded, monospaced, futura }
 
     public let id: String
     public let name: String
@@ -113,7 +114,18 @@ public struct Theme: Identifiable, Equatable, Sendable {
         positive: RGB(255, 156, 74), warning: RGB(120, 200, 255),
         padStyle: .glow, meter: .segments, font: .rounded, textShadow: true, dither: true)
 
-    public static let all: [Theme] = [.classic, .graphite, .carbon, .midnight, .studio, .arcade, .orbit]
+    /// An old radio-cassette: a backlit VU meter for the level, a tuning dial
+    /// for tempo and track position, chrome piano keys for the pads.
+    public static let radio = Theme(
+        id: "radio", name: "Radio", layout: .radio,
+        background: [RGB(38, 36, 34), RGB(14, 13, 12)], texture: .grain(0.08), vignette: 0.35,
+        panel: (RGB(26, 25, 24), RGB(10, 10, 10)), panelBorder: RGB(70, 66, 60),
+        activePanel: (RGB(26, 25, 24), RGB(10, 10, 10)), radius: 4,
+        text: RGB(236, 226, 200), muted: RGB(150, 140, 120),
+        positive: RGB(110, 230, 120), warning: RGB(255, 172, 60),
+        padStyle: .bevel, meter: .bar, font: .futura, textShadow: false, dither: true)
+
+    public static let all: [Theme] = [.classic, .graphite, .carbon, .midnight, .studio, .arcade, .orbit, .radio]
 
     public static func named(_ id: String?) -> Theme {
         all.first { $0.id == id } ?? .graphite

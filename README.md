@@ -29,9 +29,11 @@ what djay sends back.
 
 The menu shows whether the S5, its screens and the MIDI port are working,
 and picks the screens' theme: Classic, Graphite, Carbon, Midnight, Studio,
-Arcade or Orbit. Orbit has its own layout: the deck as a platter with the
-track's progress round its rim and the level inside, tempo on a pitch-fader
-scale.
+Arcade, Orbit or Radio. Orbit has its own layout: the deck as a platter with
+the track's progress round its rim and the level inside, tempo on a
+pitch-fader scale. Radio is an old radio-cassette: a backlit VU meter for the
+level, a tuning dial for tempo and track position, lamps for play and sync,
+and the pads as a row of chrome piano keys.
 
 ## Controls
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Radio, a theme styled as an old radio-cassette: a backlit VU meter on the
+  deck level, lamps for play, sync, master and shift, amber windows for key
+  and loop, the pad mode as a band selector, a tuning dial with tempo and
+  track position, and the pads as eight chrome piano keys.
 - `bin/ni-agent disable` (or `mise run ni-off`) stops NI's hardware agent and
   keeps it from starting again, so the bridge has the screens to itself;
   `enable` (`mise run ni-on`) brings it back for NI's own software.
