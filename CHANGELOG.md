@@ -2,8 +2,15 @@
 
 ## Unreleased
 
+- Shift+PLAY is djay's Pre-Trigger Play/Pause: a playing deck stops at the
+  end of its section, a paused one starts on the next section boundary.
+  Install the Djay mapping again to get it.
 - The screens work without NI's hardware service: when NIHardwareAgent isn't
   running, the bridge drives them directly over USB.
+- Screen themes, picked from the menu: Classic, Graphite (the new default),
+  Carbon, Midnight, Studio and Arcade. They add gradients, generated textures,
+  bevelled or glowing pads and segmented meters, dithered so gradients don't
+  band on the S5's 16-bit screens.
 
 ## 0.2.0 — 2026-12-07
 

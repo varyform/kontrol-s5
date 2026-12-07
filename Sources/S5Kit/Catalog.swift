@@ -130,7 +130,9 @@ public enum Catalog {
             func t(_ s: String) -> String { "turntable\(deck).\(s)" }
 
             button(ch, Note.play, t("playPause"), .echo)
-            button(sh, Note.play, t("reverseHold"))
+            // Pre-Trigger: a playing deck stops at the end of its section, a paused one
+            // starts on the next section boundary.
+            button(sh, Note.play, t("playPauseScheduled"))
             button(ch, Note.cue, t("cuePositionOrJumpConsideringPlayState1"), .echo)
             button(sh, Note.cue, t("gotoZero"))
             button(ch, Note.sync, t("bpmSync"), .echo)

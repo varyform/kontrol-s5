@@ -13,20 +13,44 @@
 /// The end marker must name the screen too: the S5 ignores frames for its
 /// right screen when it doesn't.
 public enum ScreenFrame {
-    /// RGBA8 to RGB565, big-endian.
-    public static func rgb565(_ px: Pixels) -> [UInt8] {
-        var out = [UInt8](repeating: 0, count: Pixels.width * Pixels.height * 2)
+    /// 4x4 ordered-dither thresholds, 0-15.
+    static let bayer: [Int] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+
+    /// RGBA8 to RGB565, big-endian. Dithering trades banding in gradients for
+    /// a fine, fixed pattern (the same every frame, so nothing shimmers).
+    public static func rgb565(_ px: Pixels, dither: Bool = false) -> [UInt8] {
+        let w = Pixels.width
+        var out = [UInt8](repeating: 0, count: w * Pixels.height * 2)
         px.rgba.withUnsafeBufferPointer { src in
             out.withUnsafeMutableBufferPointer { dst in
-                for i in 0..<(Pixels.width * Pixels.height) {
-                    let r = UInt16(src[i * 4]) >> 3, g = UInt16(src[i * 4 + 1]) >> 2, b = UInt16(src[i * 4 + 2]) >> 3
-                    let v = r << 11 | g << 5 | b
+                for i in 0..<(w * Pixels.height) {
+                    var r = Int(src[i * 4]), g = Int(src[i * 4 + 1]), b = Int(src[i * 4 + 2])
+                    if dither {
+                        let t = bayer[(i / w % 4) * 4 + i % w % 4]
+                        r = min(255, r + t / 2)
+                        g = min(255, g + t / 4)
+                        b = min(255, b + t / 2)
+                    }
+                    let v = UInt16(r >> 3) << 11 | UInt16(g >> 2) << 5 | UInt16(b >> 3)
                     dst[i * 2] = UInt8(v >> 8)
                     dst[i * 2 + 1] = UInt8(v & 0xFF)
                 }
             }
         }
         return out
+    }
+
+    /// RGB565 big-endian back to RGBA8: what the screen will show.
+    public static func preview(_ image: [UInt8]) -> Pixels {
+        var px = [UInt8](repeating: 255, count: image.count * 2)
+        for i in 0..<(image.count / 2) {
+            let v = Int(image[i * 2]) << 8 | Int(image[i * 2 + 1])
+            let r = v >> 11 & 0x1F, g = v >> 5 & 0x3F, b = v & 0x1F
+            px[i * 4] = UInt8(r << 3 | r >> 2)
+            px[i * 4 + 1] = UInt8(g << 2 | g >> 4)
+            px[i * 4 + 2] = UInt8(b << 3 | b >> 2)
+        }
+        return Pixels(rgba: px)
     }
 
     /// The rows that differ between two RGB565 images, or nil if none do.

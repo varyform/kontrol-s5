@@ -1,4 +1,4 @@
-# Swift comes with Xcode. Tasks: `mise run test`, `mise run build`, `mise run release`.
+# Swift comes with Xcode. Tasks: `mise run app` (build and relaunch), `mise run test`, `mise run build`, `mise run release`.
 [tasks.test]
 description = "Run the S5Kit tests"
 run = "swift test"
@@ -10,3 +10,11 @@ run = "bin/build-app"
 [tasks.release]
 description = "Build, notarize and staple the app, zipped for sharing"
 run = "bin/build-app --release"
+
+[tasks.app]
+description = "Build the app and (re)launch it"
+run = [
+  "bin/build-app",
+  "osascript -e 'quit app \"Kontrol S5 Bridge\"' 2>/dev/null; while pgrep -x KontrolS5 >/dev/null; do sleep 0.2; done",
+  "open 'dist/Kontrol S5 Bridge.app'",
+]

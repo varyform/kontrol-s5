@@ -12,6 +12,13 @@ private let log = Logger(subsystem: "info.varyform.kontrols5", category: "engine
 final class Engine {
     private(set) var controller = "Looking for the S5…" { didSet { log.notice("controller: \(self.controller, privacy: .public)") } }
     private(set) var screens = "waiting" { didSet { log.notice("screens: \(self.screens, privacy: .public)") } }
+    /// The screens' theme, remembered between launches.
+    var theme = Theme.named(UserDefaults.standard.string(forKey: "screenTheme")) {
+        didSet {
+            UserDefaults.standard.set(theme.id, forKey: "screenTheme")
+            screenWorker.setTheme(theme)
+        }
+    }
     private(set) var midiStatus = "starting" { didSet { log.notice("MIDI: \(self.midiStatus, privacy: .public)") } }
 
     @ObservationIgnored private let hid = HIDController()
@@ -36,6 +43,7 @@ final class Engine {
             midiStatus = "unavailable: \(error)"
         }
 
+        screenWorker.setTheme(theme)
         screenWorker.onStatus = { [weak self] status in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.screens = status } }
         }

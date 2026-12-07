@@ -10,6 +10,7 @@ final class ScreenWorker: @unchecked Sendable {
     private let lock = NSLock()
     // Guarded by `lock`:
     private var wanted: [Page?] = [nil, nil]
+    private var theme = Theme.graphite
     private var scheduled = false
     // Used on `queue` only:
     private var drawn: [Page?] = [nil, nil]
@@ -23,6 +24,11 @@ final class ScreenWorker: @unchecked Sendable {
     func show(_ pages: [Page]) {
         lock.withLock { wanted = pages.map(Optional.some) }
         kick()
+    }
+
+    func setTheme(_ t: Theme) {
+        lock.withLock { theme = t }
+        invalidate()
     }
 
     /// Redraw everything, e.g. after the S5 came back.
@@ -112,7 +118,8 @@ final class ScreenWorker: @unchecked Sendable {
 
     private func draw(_ page: Page, on screen: Int) -> Bool {
         guard let service else { return false }
-        let image = ScreenFrame.rgb565(PageRenderer.render(page))
+        let theme = lock.withLock { self.theme }
+        let image = ScreenFrame.rgb565(PageRenderer.render(page, theme: theme), dither: theme.dither)
         guard let rows = ScreenFrame.changedRows(images[screen], image) else {
             drawn[screen] = page
             return true

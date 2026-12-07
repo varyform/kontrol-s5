@@ -1,0 +1,181 @@
+/// How the deck screens look. The screens show 16-bit colour, so themes
+/// work with gradients and fine textures rather than many colours; themes
+/// with gradients are dithered so they don't band.
+public struct Theme: Identifiable, Equatable, Sendable {
+    public enum Texture: Equatable, Sendable {
+        case none
+        /// Random per-pixel brightness, like film grain.
+        case grain(Double)
+        /// Long horizontal streaks, like brushed aluminium.
+        case brushed(Double)
+        /// A twill weave of small diagonal cells.
+        case carbon(Double)
+        /// Darker every third row, like a CRT.
+        case scanlines(Double)
+        /// A faint dot grid.
+        case dots(spacing: Int, Double)
+    }
+
+    public enum PadStyle: Sendable { case flat, bevel, glow }
+    public enum MeterStyle: Sendable { case bar, segments }
+    public enum FontDesign: Sendable { case standard, rounded, monospaced }
+
+    public let id: String
+    public let name: String
+    /// Background gradient, top to bottom.
+    let background: [RGB]
+    let texture: Texture
+    /// Darkening towards the corners, 0...1.
+    let vignette: Double
+    let panel: (top: RGB, bottom: RGB)
+    let panelBorder: RGB?
+    let activePanel: (top: RGB, bottom: RGB)
+    let radius: Double
+    let text: RGB
+    let muted: RGB
+    let positive: RGB
+    let warning: RGB
+    let padStyle: PadStyle
+    let meter: MeterStyle
+    let font: FontDesign
+    /// A soft shadow under text, for legibility on textures.
+    let textShadow: Bool
+    public let dither: Bool
+
+    public static func == (a: Theme, b: Theme) -> Bool { a.id == b.id }
+
+    public static let classic = Theme(
+        id: "classic", name: "Classic",
+        background: [RGB(8, 8, 12)], texture: .none, vignette: 0,
+        panel: (RGB(28, 28, 36), RGB(28, 28, 36)), panelBorder: nil,
+        activePanel: (RGB(20, 70, 35), RGB(20, 70, 35)), radius: 0,
+        text: RGB(235, 235, 240), muted: RGB(120, 120, 135),
+        positive: RGB(40, 210, 90), warning: RGB(255, 140, 20),
+        padStyle: .flat, meter: .bar, font: .standard, textShadow: false, dither: false)
+
+    public static let graphite = Theme(
+        id: "graphite", name: "Graphite",
+        background: [RGB(46, 48, 54), RGB(22, 23, 27)], texture: .brushed(0.11), vignette: 0.35,
+        panel: (RGB(58, 61, 69), RGB(34, 36, 41)), panelBorder: RGB(78, 82, 92),
+        activePanel: (RGB(40, 96, 60), RGB(22, 58, 36)), radius: 6,
+        text: RGB(240, 241, 244), muted: RGB(150, 154, 165),
+        positive: RGB(90, 225, 130), warning: RGB(255, 160, 60),
+        padStyle: .bevel, meter: .segments, font: .standard, textShadow: true, dither: true)
+
+    public static let carbon = Theme(
+        id: "carbon", name: "Carbon",
+        background: [RGB(26, 26, 28), RGB(10, 10, 11)], texture: .carbon(0.24), vignette: 0.45,
+        panel: (RGB(40, 40, 44), RGB(18, 18, 20)), panelBorder: RGB(64, 64, 70),
+        activePanel: (RGB(110, 52, 10), RGB(60, 26, 4)), radius: 3,
+        text: RGB(245, 245, 245), muted: RGB(140, 140, 146),
+        positive: RGB(255, 150, 40), warning: RGB(255, 70, 50),
+        padStyle: .bevel, meter: .segments, font: .standard, textShadow: true, dither: true)
+
+    public static let midnight = Theme(
+        id: "midnight", name: "Midnight",
+        background: [RGB(16, 30, 62), RGB(4, 7, 18)], texture: .dots(spacing: 6, 0.12), vignette: 0.4,
+        panel: (RGB(26, 44, 86), RGB(12, 20, 44)), panelBorder: RGB(46, 76, 140),
+        activePanel: (RGB(16, 96, 120), RGB(8, 46, 66)), radius: 10,
+        text: RGB(230, 240, 255), muted: RGB(120, 145, 190),
+        positive: RGB(70, 220, 255), warning: RGB(255, 120, 200),
+        padStyle: .glow, meter: .segments, font: .rounded, textShadow: true, dither: true)
+
+    public static let studio = Theme(
+        id: "studio", name: "Studio",
+        background: [RGB(52, 38, 28), RGB(20, 14, 10)], texture: .grain(0.12), vignette: 0.5,
+        panel: (RGB(70, 54, 42), RGB(38, 28, 21)), panelBorder: RGB(98, 78, 60),
+        activePanel: (RGB(86, 92, 40), RGB(46, 50, 20)), radius: 5,
+        text: RGB(250, 238, 214), muted: RGB(176, 150, 122),
+        positive: RGB(200, 230, 110), warning: RGB(255, 176, 70),
+        padStyle: .bevel, meter: .segments, font: .standard, textShadow: true, dither: true)
+
+    public static let arcade = Theme(
+        id: "arcade", name: "Arcade",
+        background: [RGB(34, 10, 48), RGB(6, 2, 14)], texture: .scanlines(0.22), vignette: 0.55,
+        panel: (RGB(48, 18, 70), RGB(20, 6, 32)), panelBorder: RGB(150, 50, 200),
+        activePanel: (RGB(10, 100, 90), RGB(4, 50, 46)), radius: 2,
+        text: RGB(255, 240, 255), muted: RGB(190, 130, 220),
+        positive: RGB(60, 255, 210), warning: RGB(255, 60, 170),
+        padStyle: .glow, meter: .segments, font: .monospaced, textShadow: true, dither: true)
+
+    public static let all: [Theme] = [.classic, .graphite, .carbon, .midnight, .studio, .arcade]
+
+    public static func named(_ id: String?) -> Theme {
+        all.first { $0.id == id } ?? .graphite
+    }
+}
+
+// MARK: - Background generation
+
+extension Theme {
+    /// The background with its texture and vignette, RGBA8. Deterministic, so
+    /// the screens don't shimmer between frames.
+    func backgroundPixels(width w: Int, height h: Int) -> [UInt8] {
+        var px = [UInt8](repeating: 255, count: w * h * 4)
+        let stops = background.count > 1 ? background : [background[0], background[0]]
+        // One smooth random value per row for brushed streaks.
+        let rowNoise = (0..<h).map { Self.noise($0, 7, seed: 11) }
+        for y in 0..<h {
+            let t = Double(y) / Double(max(1, h - 1))
+            let base = Self.mix(stops[0], stops[1], t)
+            for x in 0..<w {
+                var shade = 1.0
+                switch texture {
+                case .none: break
+                case let .grain(a):
+                    shade += (Self.noise(x, y, seed: 3) - 0.5) * 2 * a
+                case let .brushed(a):
+                    // Streaks: the row's own value, stretched along x by sampling coarse noise.
+                    let streak = Self.smoothNoise(Double(x) / 90, Double(y), seed: 5)
+                    shade += ((rowNoise[y] - 0.5) * 0.6 + (streak - 0.5) * 1.4) * a
+                    shade += (Self.noise(x, y, seed: 9) - 0.5) * a * 0.5
+                case let .carbon(a):
+                    let cell = 4
+                    let cx = x / cell, cy = y / cell
+                    let horizontal = (cx + cy) % 2 == 0
+                    let f = horizontal ? Double(y % cell) / Double(cell - 1) : Double(x % cell) / Double(cell - 1)
+                    shade += (sin(f * .pi) - 0.6) * a + ((cx / 2 + cy / 2) % 2 == 0 ? a * 0.3 : -a * 0.3)
+                case let .scanlines(a):
+                    if y % 3 == 2 { shade -= a }
+                case let .dots(spacing, a):
+                    if x % spacing == spacing / 2, y % spacing == spacing / 2 { shade += a * 3 }
+                }
+                if vignette > 0 {
+                    let dx = Double(x) / Double(w) - 0.5, dy = Double(y) / Double(h) - 0.5
+                    shade *= 1 - vignette * min(1, (dx * dx * 1.4 + dy * dy * 2.2))
+                }
+                let i = (y * w + x) * 4
+                px[i] = Self.clamp(Double(base.r) * shade)
+                px[i + 1] = Self.clamp(Double(base.g) * shade)
+                px[i + 2] = Self.clamp(Double(base.b) * shade)
+            }
+        }
+        return px
+    }
+
+    static func mix(_ a: RGB, _ b: RGB, _ t: Double) -> RGB {
+        func m(_ x: UInt8, _ y: UInt8) -> UInt8 { UInt8((Double(x) + (Double(y) - Double(x)) * t).rounded()) }
+        return RGB(m(a.r, b.r), m(a.g, b.g), m(a.b, b.b))
+    }
+
+    static func clamp(_ v: Double) -> UInt8 { UInt8(max(0, min(255, v.rounded()))) }
+
+    /// 0...1, the same for the same inputs.
+    static func noise(_ x: Int, _ y: Int, seed: UInt32) -> Double {
+        var h = UInt32(truncatingIfNeeded: x) &* 374_761_393 &+ UInt32(truncatingIfNeeded: y) &* 668_265_263 &+ seed &* 2_246_822_519
+        h = (h ^ (h >> 13)) &* 1_274_126_177
+        h ^= h >> 16
+        return Double(h & 0xFFFF) / 65535
+    }
+
+    /// Value noise interpolated along x.
+    static func smoothNoise(_ x: Double, _ y: Double, seed: UInt32) -> Double {
+        let x0 = Int(x.rounded(.down))
+        let f = x - Double(x0)
+        let s = f * f * (3 - 2 * f)
+        let a = noise(x0, Int(y), seed: seed), b = noise(x0 + 1, Int(y), seed: seed)
+        return a + (b - a) * s
+    }
+}
+
+import Foundation

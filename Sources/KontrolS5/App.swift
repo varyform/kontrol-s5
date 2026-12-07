@@ -1,5 +1,6 @@
 import AppKit
 import ServiceManagement
+import S5Kit
 import SwiftUI
 
 struct KontrolS5App: App {
@@ -35,6 +36,9 @@ private struct Menu: View {
         Text("Screens: \(engine.screens)")
         Text("MIDI: \(engine.midiStatus)")
         Divider()
+        Picker("Screen Theme", selection: Binding(get: { engine.theme.id }, set: { engine.theme = Theme.named($0) })) {
+            ForEach(Theme.all) { Text($0.name).tag($0.id) }
+        }
         Button("Install Djay Mapping…") { engine.installMapping() }
         Toggle("Open at Login", isOn: $openAtLogin)
             .onChange(of: openAtLogin) { _, on in

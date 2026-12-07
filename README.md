@@ -27,7 +27,9 @@ what djay sends back.
    *Kontrol S5 Bridge* MIDI device.
 4. Optionally turn on **Open at Login**.
 
-The menu shows whether the S5, its screens and the MIDI port are working.
+The menu shows whether the S5, its screens and the MIDI port are working,
+and picks the screens' theme: Classic, Graphite, Carbon, Midnight, Studio or
+Arcade.
 
 ## Controls
 
@@ -36,7 +38,7 @@ between them. **Shift** gives the second function listed below.
 
 | Control | Does | With Shift |
 |---|---|---|
-| PLAY | play/pause | reverse while held |
+| PLAY | play/pause | pre-trigger: stop at the end of the section, or start on the next section boundary |
 | CUE | cue | go to start |
 | SYNC | sync | make sync master |
 | FLUX | slip on/off | slip while held |
@@ -81,6 +83,7 @@ channel 16, so they can be MIDI-learned in djay.
 ## Development
 
 ```sh
+mise run app       # build and (re)launch the app
 mise run test      # S5Kit tests
 mise run build     # dist/Kontrol S5 Bridge.app, Developer ID signed
 mise run release   # notarized and stapled, plus a zip
@@ -100,6 +103,8 @@ mise run release   # notarized and stapled, plus a zip
 To see the raw controls, quit the app and run
 `"dist/Kontrol S5 Bridge.app/Contents/MacOS/KontrolS5" monitor`.
 `KontrolS5 mapping <file>` writes the djay mapping to a file.
+`S5_THEME_PREVIEW=<dir> swift test --filter writesPreviews` renders every
+theme to PNGs as the S5 shows them.
 
 ## Credits
 
