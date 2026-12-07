@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The screens work without NI's hardware service: when NIHardwareAgent isn't
+  running, the bridge drives them directly over USB.
+
 ## 0.2.0 — 2026-12-07
 
 - Kontrol S5 Bridge is now a Mac menu bar app instead of a terminal program.

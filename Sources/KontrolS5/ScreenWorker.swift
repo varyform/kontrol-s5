@@ -1,8 +1,9 @@
 import Foundation
 import S5Kit
 
-/// Draws deck pages on the S5's screens through NI's service, off the main
-/// thread. Only the latest page per screen is kept; a screen is redrawn when
+/// Draws deck pages on the S5's screens off the main thread: through NI's
+/// hardware service when it runs (so NI's software can share the S5), straight
+/// over USB when it doesn't. Only the latest page per screen is kept; a screen is redrawn when
 /// its page changes, and only the rows that changed are sent.
 final class ScreenWorker: @unchecked Sendable {
     private let queue = DispatchQueue(label: "info.varyform.kontrols5.screens", qos: .userInteractive)
@@ -13,7 +14,7 @@ final class ScreenWorker: @unchecked Sendable {
     // Used on `queue` only:
     private var drawn: [Page?] = [nil, nil]
     private var images: [[UInt8]?] = [nil, nil]
-    private var service: NIService?
+    private var service: ScreenTransport?
     private var retryAt = Date.distantPast
 
     /// Called on the worker's queue with a short status for the menu.
@@ -81,21 +82,31 @@ final class ScreenWorker: @unchecked Sendable {
     private func ensureService() -> Bool {
         if service != nil { return true }
         guard Date() >= retryAt else { return false }
-        let s = NIService()
-        s.onControl = { [weak self] has in
-            guard let self else { return }
-            self.onStatus(has ? "on" : "another app has them")
-            if has { self.invalidate() }
-        }
         do {
-            try s.connect(productID: S5Layout.productID)
-            service = s
-            onStatus("on")
+            service = try connect()
             return true
         } catch {
             onStatus("\(error)")
             retryAt = Date() + 3
             return false
+        }
+    }
+
+    private func connect() throws -> ScreenTransport {
+        let ni = NIService()
+        ni.onControl = { [weak self] has in
+            guard let self else { return }
+            self.onStatus(has ? "on (NI service)" : "another app has them")
+            if has { self.invalidate() }
+        }
+        do {
+            try ni.connect(productID: S5Layout.productID)
+            onStatus("on (NI service)")
+            return ni
+        } catch NIService.Failure.notRunning {
+            let usb = try USBScreens()
+            onStatus("on (USB)")
+            return usb
         }
     }
 
@@ -118,6 +129,7 @@ final class ScreenWorker: @unchecked Sendable {
             return false
         } catch {
             onStatus("\(error)")
+            self.service?.close()
             self.service = nil
             retryAt = Date() + 3
             images = [nil, nil]

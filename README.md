@@ -13,9 +13,10 @@ what djay sends back.
 
 - macOS 14 or later.
 - djay Pro 6.
-- NI's hardware service (NIHardwareAgent), which Traktor or Native Access
-  installs. The bridge draws the screens through it, so Traktor and the bridge
-  can share the S5.
+- Nothing from Native Instruments. When NI's hardware service
+  (NIHardwareAgent, installed with Traktor or Native Access) is running, the
+  bridge draws the screens through it, so Traktor and the bridge can share the
+  S5. Otherwise it drives the screens directly over USB.
 
 ## Install
 
@@ -92,7 +93,8 @@ mise run release   # notarized and stapled, plus a zip
   - The S5 screen frame format and NI's service messages.
 - `Sources/KontrolS5`: the app.
   - IOKit HID and CoreMIDI.
-  - NI's service over Mach message ports.
+  - The screens, through NI's service (Mach message ports) or directly over
+    USB (IOUSBHost).
   - The menu.
 
 To see the raw controls, quit the app and run
