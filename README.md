@@ -116,6 +116,8 @@ mise run ni-on     # let it run again (Traktor and Native Access need it)
   - The screens, through NI's service (Mach message ports) or directly over
     USB (IOUSBHost).
   - The menu.
+- `App/AppIcon.icon`: the app icon, an Icon Composer document; open it in
+  Icon Composer to change it. `bin/build-app` compiles it with `actool`.
 
 To see the raw controls, quit the app and run
 `"dist/Kontrol S5 Bridge.app/Contents/MacOS/KontrolS5" monitor`.

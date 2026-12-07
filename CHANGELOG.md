@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An app icon: a small S5 with glowing screens, colour pads and two faders,
+  made in Icon Composer so it follows the light, dark and clear looks.
 - The top-left screen button switches the screen theme (Shift goes back),
   remembered like a pick from the menu.
 - A screensaver: once no deck has played and the S5 sat untouched for 10
