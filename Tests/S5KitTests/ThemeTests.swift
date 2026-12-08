@@ -53,6 +53,16 @@ import UniformTypeIdentifiers
         }
     }
 
+    @Test func matrixRainFalls() {
+        let (_, st, side) = Self.sampleStates()[0]
+        let page = Page(st, side)
+        #expect(Theme.matrix.frameRate != nil && Theme.graphite.frameRate == nil)
+        let a = PageRenderer.render(page, theme: .matrix, time: 1)
+        #expect(a == PageRenderer.render(page, theme: .matrix, time: 1), "the same moment draws the same frame")
+        #expect(a != PageRenderer.render(page, theme: .matrix, time: 1.5), "the rain moves")
+        #expect(PageRenderer.render(page, theme: .graphite, time: 1) == PageRenderer.render(page, theme: .graphite, time: 5))
+    }
+
     @Test func themeIDsAreUnique() {
         #expect(Set(Theme.all.map(\.id)).count == Theme.all.count)
         #expect(Theme.named("nope") == .graphite)
@@ -68,6 +78,17 @@ import UniformTypeIdentifiers
                 let shown = ScreenFrame.preview(ScreenFrame.rgb565(px, dither: theme.dither))
                 try Self.writePNG(shown, to: URL(fileURLWithPath: dir).appendingPathComponent("\(theme.id)-\(name).png"))
             }
+        }
+    }
+
+    /// `S5_THEME_PREVIEW=<dir>` also writes two seconds of Matrix frames.
+    @Test func writesMatrixFrames() throws {
+        guard let dir = ProcessInfo.processInfo.environment["S5_THEME_PREVIEW"] else { return }
+        let (_, st, side) = Self.sampleStates()[0]
+        for f in 0..<30 {
+            let px = PageRenderer.render(Page(st, side), theme: .matrix, time: 3 + Double(f) / MatrixRain.fps)
+            let shown = ScreenFrame.preview(ScreenFrame.rgb565(px, dither: true))
+            try Self.writePNG(shown, to: URL(fileURLWithPath: dir).appendingPathComponent(String(format: "matrix-frame-%02d.png", f)))
         }
     }
 

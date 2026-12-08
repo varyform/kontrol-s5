@@ -29,9 +29,11 @@ public struct Pixels: Equatable, Sendable {
 
 /// Draws a deck page with CoreGraphics, top-left origin.
 public enum PageRenderer {
-    public static func render(_ p: Page, theme: Theme = .classic) -> Pixels {
+    /// `time` (seconds) moves animated themes (`Theme.isAnimated`); others ignore it.
+    public static func render(_ p: Page, theme: Theme = .classic, time: Double = 0) -> Pixels {
         let w = Pixels.width, h = Pixels.height
-        var px = Backgrounds.shared.pixels(for: theme)
+        var px = theme.layout == .matrix ? MatrixRain.pixels(deck: p.deck, time: time, dimAbove: 170)
+            : Backgrounds.shared.pixels(for: theme)
         px.withUnsafeMutableBytes { buf in
             guard let ctx = CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                       space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -48,6 +50,8 @@ public enum PageRenderer {
         case .orbit: return drawOrbit(p, c)
         case .radio: return drawRadio(p, c)
         case .spec: return drawSpec(p, c)
+        case .commander: return drawCommander(p, c)
+        case .matrix: return drawMatrix(p, c)
         case .tiles: break
         }
         let t = c.theme
@@ -193,6 +197,218 @@ public enum PageRenderer {
         c.fxSlots(CGRect(x: fxLeft + chipW - 12 - 80, y: 136, width: 80, height: 24), p, on: t.positive, radius: 6)
 
         drawPads(p, c)
+    }
+}
+
+// MARK: - Commander
+
+extension PageRenderer {
+    /// The 16 VGA text colours this layout uses.
+    enum VGA {
+        static let black = RGB(0, 0, 0), blue = RGB(0, 0, 170), cyan = RGB(0, 170, 170), grey = RGB(170, 170, 170)
+        static let brightCyan = RGB(85, 255, 255), white = RGB(255, 255, 255), yellow = RGB(255, 255, 85)
+        /// Light blue is left out: it doesn't read on the blue background.
+        static let bright = [RGB(255, 85, 85), RGB(85, 255, 85), RGB(255, 255, 85), RGB(255, 85, 255),
+                             RGB(85, 255, 255), RGB(255, 255, 255), RGB(170, 85, 0)]
+
+        /// The nearest bright text colour, for cue colours.
+        static func nearest(_ c: RGB) -> RGB {
+            func d(_ a: RGB) -> Int {
+                let r = Int(a.r) - Int(c.r), g = Int(a.g) - Int(c.g), b = Int(a.b) - Int(c.b)
+                return r * r + g * g + b * b
+            }
+            return bright.min { d($0) < d($1) }!
+        }
+    }
+
+    /// Norton/Volkov Commander, Far Manager: a 60x17 text screen of 8x16
+    /// cells. Pad modes as the menu bar, a double-line panel listing the pads
+    /// as files beside an info column, position and level as shaded bars, a
+    /// command line, and the S5's screen buttons as the function-key bar.
+    fileprivate static func drawCommander(_ p: Page, _ c: Canvas) {
+        let ctx = c.ctx
+        let cols = 60
+        // Monospaced, sized so one character is one 8-pixel cell.
+        let size = 8 / c.width("0", 1, weight: .bold)
+        func cell(_ col: Int, _ row: Int, _ w: Int = 1, _ h: Int = 1) -> CGRect {
+            CGRect(x: col * 8, y: row * 16, width: w * 8, height: h * 16)
+        }
+        func fill(_ r: CGRect, _ color: RGB) {
+            ctx.setFillColor(Canvas.color(color))
+            ctx.fill(r)
+        }
+        func put(_ s: String, _ col: Int, _ row: Int, _ fg: RGB, _ bg: RGB? = nil) {
+            if let bg { fill(cell(col, row, s.count), bg) }
+            for (k, ch) in s.enumerated() where ch != " " {
+                c.text(String(ch), Double((col + k) * 8) + 4, Double(row * 16) + 12 - size * 0.72, size, fg, .center,
+                       weight: .bold, shadow: false)
+            }
+        }
+        func hline(_ x0: Double, _ x1: Double, _ y: Double, _ color: RGB) { fill(CGRect(x: x0, y: y, width: x1 - x0 + 1, height: 1), color) }
+        func vline(_ x: Double, _ y0: Double, _ y1: Double, _ color: RGB) { fill(CGRect(x: x, y: y0, width: 1, height: y1 - y0 + 1), color) }
+        /// ░: a quarter of the pixels lit.
+        func shaded(_ r: CGRect, _ color: RGB) {
+            ctx.setFillColor(Canvas.color(color))
+            for y in stride(from: r.minY, to: r.maxY, by: 2) {
+                for x in stride(from: r.minX + (Int(y) % 4 == 0 ? 0 : 1), to: r.maxX, by: 2) { ctx.fill(CGRect(x: x, y: y, width: 1, height: 1)) }
+            }
+        }
+        let letter = ["A", "B", "C", "D"][p.deck - 1]
+        let line = VGA.brightCyan
+
+        // Menu bar: the pad modes.
+        fill(cell(0, 0, cols), VGA.cyan)
+        var col = 2
+        for (mode, name) in [(PadMode.hotcue, "Hotcue"), (.sections, "Phrases"), (.loop, "Loop"), (.stems, "Stems"), (.sampler, "Sampler")] {
+            let on = p.mode == mode
+            put(" \(name) ", col - 1, 0, on ? VGA.white : VGA.black, on ? VGA.black : nil)
+            col += name.count + 3
+        }
+        put("Deck \(letter)", cols - 8, 0, VGA.black)
+
+        // The panel: a double-line frame from row 1 to 14.
+        let x0 = 4.0, x1 = Double(cols - 1) * 8 + 4, y0 = 16 + 8.0, y1 = 14 * 16 + 8.0
+        for d in [-2.0, 2.0] {
+            hline(x0 + d, x1 - d, y0 + d, line)
+            hline(x0 + d, x1 - d, y1 - d, line)
+            vline(x0 + d, y0 + d, y1 - d, line)
+            vline(x1 - d, y0 + d, y1 - d, line)
+        }
+        let split = 29, rule = 11
+        vline(Double(split * 8 + 4), y0 + 2, Double(rule * 16 + 8), line)
+        hline(x0 + 2, x1 - 2, Double(rule * 16 + 8), line)
+        let title = " \(letter):\\DJAY\\\(modeName(p.mode)) "
+        put(title, (cols - title.count) / 2, 1, p.playing ? VGA.black : line, p.playing ? VGA.cyan : VGA.blue)
+        put("Name", (1 + split - 4) / 2 + 1, 2, VGA.yellow)
+        put("Info", split + (cols - split - 4) / 2, 2, VGA.yellow)
+
+        // The pads as files: name, then <SET> or <ON> where the size goes.
+        let cueModes = [PadMode.hotcue, .sections].contains(p.mode)
+        for (k, pad) in p.pads.enumerated() {
+            let name = p.mode == .hotcue ? "CUE \(pad.label)" : pad.label.uppercased()
+            let color = pad.on ? VGA.nearest(pad.color) : VGA.cyan
+            put(String(name.prefix(18)), 2, 3 + k, color)
+            if pad.on { put(cueModes ? "<SET>" : " <ON>", split - 6, 3 + k, color) }
+        }
+
+        // Info: name on the left, value on the right.
+        func info(_ row: Int, _ name: String, _ value: String, _ color: RGB = VGA.white) {
+            put(name, split + 2, row, line)
+            put(value, cols - 2 - value.count, row, color)
+        }
+        info(3, "Key", p.key ?? "--")
+        info(4, "Tempo", p.tempo.map { String(format: "%+.1f%%", $0.percent) } ?? "--")
+        info(5, "Range", p.tempo.map { "\u{B1}\($0.range)%" } ?? "--")
+        info(6, "Loop", p.loopSize.map { "\($0) beats" } ?? "off", p.looping ? VGA.yellow : VGA.white)
+        put("FX", split + 2, 7, line)
+        for k in 0..<3 {
+            let on = p.fxSlots[k]
+            put(on ? "[\(k + 1)]" : "[ ]", cols - 11 + k * 3, 7, on ? (p.fx ? VGA.yellow : VGA.grey) : VGA.cyan)
+        }
+        info(8, "Sync", p.master ? "MASTER" : p.synced ? "on" : "off", p.master || p.synced ? VGA.yellow : VGA.white)
+        info(9, "State", p.loaded == false ? "NO TRACK" : p.playing ? "PLAYING" : "PAUSED", p.playing ? VGA.yellow : VGA.white)
+        info(10, "Shift", p.shift ? "held" : "-")
+
+        // Position and level as shaded bars: █ done, ░ to go.
+        let barCol = 7, barWidth = cols - 2 - barCol - 5
+        for (row, name, f, suffix) in [(12, "Pos", p.progress ?? 0, p.progress.map { "\(Int($0 * 100))%" } ?? "--"),
+                                       (13, "Lvl", Double(p.meter) / 127, "")] {
+            put(name, 2, row, line)
+            let lit = Int((f * Double(barWidth)).rounded())
+            fill(cell(barCol, row, lit), row == 13 && f > 0.9 ? VGA.yellow : line)
+            shaded(cell(barCol + lit, row, barWidth - lit), VGA.cyan)
+            put(suffix, cols - 2 - suffix.count, row, VGA.white)
+        }
+
+        // Command line.
+        fill(cell(0, 15, cols), VGA.black)
+        let prompt = "\(letter):\\DJAY>"
+        let command = p.loaded == false ? "" : p.playing ? "play" : "pause"
+        put(prompt, 0, 15, VGA.grey)
+        put(command, prompt.count, 15, VGA.grey)
+        fill(CGRect(x: (prompt.count + command.count) * 8, y: 15 * 16 + 13, width: 8, height: 2), VGA.grey)
+
+        // Function keys: the screen buttons, left column then right.
+        fill(cell(0, 16, cols), VGA.black)
+        let keys = [p.deck % 2 == 1 ? "Theme" : "Dim", "Prev", "Next", "Phrase", "Lib", "Jump-", "Jump+", "Loop"]
+        for (k, name) in keys.enumerated() {
+            let at = k * 7 + (k > 0 ? 1 : 0) * min(k, 4) / 4
+            put("\(k + 1)", at, 16, VGA.white)
+            put(name.padding(toLength: 6, withPad: " ", startingAt: 0), at + 1, 16, VGA.black, VGA.cyan)
+        }
+    }
+}
+
+// MARK: - Matrix
+
+extension PageRenderer {
+    /// Green code raining down black (`MatrixRain`, the background); over it
+    /// the deck as a terminal readout, and the pads as bracketed slots.
+    fileprivate static func drawMatrix(_ p: Page, _ c: Canvas) {
+        let ctx = c.ctx
+        let green = c.theme.positive, pale = c.theme.text, dim = c.theme.muted
+        let mono = 11.0
+        func glow(_ draw: () -> Void) {
+            ctx.saveGState()
+            ctx.setShadow(offset: .zero, blur: 6, color: Canvas.color(green, 0.8))
+            draw()
+            ctx.restoreGState()
+        }
+        let letter = ["A", "B", "C", "D"][p.deck - 1]
+        glow {
+            c.text("DECK_\(letter)", 10, 10, 18, green, weight: .bold, shadow: false)
+            c.text(p.key ?? "--", 470, 6, 44, pale, .right, weight: .bold, shadow: false)
+        }
+        let state = p.loaded == false ? "NO SIGNAL" : p.playing ? "PLAYING" : "PAUSED"
+        c.text("STATUS: \(state)\(p.master ? "  //  MASTER" : p.synced ? "  //  SYNC" : "")", 10, 34, mono, p.playing ? green : dim,
+               weight: .medium, shadow: false)
+
+        // Terminal lines.
+        let lines: [(String, String, Bool)] = [
+            ("tempo", p.tempo.map { String(format: "%+.1f%%  [range \u{B1}%d]", $0.percent, $0.range) } ?? "--", false),
+            ("loop", p.loopSize.map { "\($0)\(p.looping ? "  [ACTIVE]" : "")" } ?? "off", p.looping),
+            ("fx", (0..<3).map { p.fxSlots[$0] ? "[\($0 + 1)]" : "[ ]" }.joined(separator: " ") + (p.fx ? "" : "  (bypassed)"),
+             p.fx && p.fxSlots.contains(true)),
+            ("mode", modeName(p.mode).lowercased(), false),
+        ]
+        for (k, (name, value, hot)) in lines.enumerated() {
+            let y = 58 + Double(k) * 18
+            c.text(">", 10, y, mono, dim, weight: .medium, shadow: false)
+            c.text(name.padding(toLength: 6, withPad: " ", startingAt: 0), 24, y, mono, dim, weight: .medium, shadow: false)
+            if hot { glow { c.text(value, 84, y, mono, green, weight: .bold, shadow: false) } } else {
+                c.text(value, 84, y, mono, pale, weight: .medium, shadow: false)
+            }
+        }
+
+        // Position and level as runs of glyph cells.
+        for (k, (name, f)) in [("pos", p.progress ?? 0), ("lvl", Double(p.meter) / 127)].enumerated() {
+            let y = 136 + Double(k) * 14
+            c.text(name, 300, y, 9, dim, weight: .medium, shadow: false)
+            let cells = 24
+            let lit = Int((f * Double(cells)).rounded())
+            for i in 0..<cells {
+                ctx.setFillColor(Canvas.color(i < lit ? (i == lit - 1 ? pale : green) : RGB(0, 40, 14)))
+                ctx.fill(CGRect(x: 324 + Double(i) * 6, y: y, width: 4, height: 8))
+            }
+        }
+
+        // Pads: bracketed slots; set ones glow, with their cue colour as a small mark.
+        for (k, pad) in p.pads.enumerated() {
+            let r = CGRect(x: 4 + (k % 4) * 119, y: 178 + (k / 4) * 46, width: 114, height: 42)
+            ctx.setFillColor(Canvas.color(pad.on ? RGB(0, 36, 12) : RGB(0, 8, 3), 0.7))
+            ctx.fill(r)
+            ctx.setStrokeColor(Canvas.color(pad.on ? green : RGB(0, 90, 30)))
+            ctx.setLineWidth(1)
+            ctx.stroke(r.insetBy(dx: 0.5, dy: 0.5))
+            let label = c.label(pad, 14, r.width - 30, weight: .bold)
+            if pad.on {
+                glow { c.text(label, r.midX, r.minY + 15, c.fit(label, 14, r.width - 30), pale, .center, weight: .bold, shadow: false) }
+                ctx.setFillColor(Canvas.color(pad.color))
+                ctx.fill(CGRect(x: r.minX + 6, y: r.minY + 6, width: 5, height: 5))
+            } else {
+                c.text(label, r.midX, r.minY + 15, c.fit(label, 14, r.width - 30), RGB(0, 110, 36), .center, weight: .medium, shadow: false)
+            }
+        }
     }
 }
 
@@ -530,6 +746,7 @@ final class Backgrounds: @unchecked Sendable {
         lock.withLock { cache[theme.id] = px }
         return px
     }
+
 }
 
 private struct Canvas {

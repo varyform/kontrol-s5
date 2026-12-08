@@ -146,16 +146,20 @@ final class ScreenWorker: @unchecked Sendable {
             } else {
                 visualizer = nil
                 screensaver = nil
+                // Animated themes redraw on a timer; others when a page changes.
+                let rate = lock.withLock { theme.frameRate }
+                let started = Date()
                 for (screen, page) in pages.enumerated() {
-                    guard let page, page != drawn[screen] else { continue }
+                    guard let page, rate != nil || page != drawn[screen] else { continue }
                     if !draw(page, on: screen) { break }
                 }
+                if let rate { pause = max(0, 1 / rate - Date().timeIntervalSince(started)) }
             }
         }
         lock.withLock {
             scheduled = false
             // The visualizer's next frame, pages that came in while drawing, or a failed draw to retry.
-            let again = self.visual != nil || self.saving || zip(wanted, drawn).contains { $0 != nil && $0 != $1 }
+            let again = self.visual != nil || self.saving || (theme.frameRate != nil && wanted.contains { $0 != nil }) || zip(wanted, drawn).contains { $0 != nil && $0 != $1 }
             if again {
                 scheduled = true
                 let delay: Double = service == nil || retryAt > Date() ? 1 : pause
@@ -231,7 +235,9 @@ final class ScreenWorker: @unchecked Sendable {
 
     private func draw(_ page: Page, on screen: Int) -> Bool {
         let theme = lock.withLock { self.theme }
-        let image = frame(PageRenderer.render(page, theme: theme), dither: theme.dither)
+        let elapsed = clock.now - epoch
+        let time = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+        let image = frame(PageRenderer.render(page, theme: theme, time: time), dither: theme.dither)
         guard push(image, on: screen) else { return false }
         drawn[screen] = page
         return true

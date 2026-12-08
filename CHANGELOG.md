@@ -6,6 +6,14 @@
   play/pause echo, as the PLAY buttons do, instead of an output djay only
   sends once at load. The screensaver uses it too. Install the Djay mapping
   again to drop the unused output.
+- Commander, a theme after Norton Commander, Volkov Commander and Far
+  Manager: a blue text-mode screen with the pad modes as the menu bar, the
+  pads listed as files in their cue colours, key, tempo, loop and FX in an
+  info column, position and level as shaded bars, and the screen buttons as
+  the function-key bar.
+- Matrix, a theme of green code falling down a black screen, a row at a time
+  with glyphs flickering as in the film, the deck as a terminal readout and
+  the pads as glowing slots. It redraws the screens 15 times a second.
 - The SECTIONS pad mode is now PHRASES, as djay calls them, and its pads read
   "PHRASE 1" to "PHRASE 8" instead of "§1" to "§8" ("PHR 1" where the full
   name doesn't fit).

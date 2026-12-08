@@ -20,7 +20,9 @@ public struct Theme: Identifiable, Equatable, Sendable {
     /// a round platter with progress and level around it.
     /// `radio` is an old receiver: VU meter, tuning dial, piano keys.
     /// `spec` is a black instrument panel: thin numerals, a dot grid, keycaps.
-    public enum Layout: Sendable { case tiles, orbit, radio, spec }
+    /// `commander` is a Norton/Volkov Commander or Far Manager text screen.
+    /// `matrix` is green code raining down a black screen.
+    public enum Layout: Sendable { case tiles, orbit, radio, spec, commander, matrix }
     public enum PadStyle: Sendable { case flat, bevel, glow }
     public enum MeterStyle: Sendable { case bar, segments }
     public enum FontDesign: Sendable { case standard, rounded, monospaced, futura }
@@ -137,7 +139,32 @@ public struct Theme: Identifiable, Equatable, Sendable {
         positive: RGB(255, 70, 24), warning: RGB(255, 70, 24),
         padStyle: .bevel, meter: .segments, font: .monospaced, textShadow: false, dither: true)
 
-    public static let all: [Theme] = [.classic, .graphite, .carbon, .midnight, .studio, .arcade, .orbit, .radio, .spec]
+    /// A DOS file manager in 80s text mode: VGA blue, double-line panels, the
+    /// pads as a file listing, a function-key bar of the S5's screen buttons.
+    public static let commander = Theme(
+        id: "commander", name: "Commander", layout: .commander,
+        background: [RGB(0, 0, 170)], texture: .none, vignette: 0,
+        panel: (RGB(0, 0, 170), RGB(0, 0, 170)), panelBorder: RGB(85, 255, 255),
+        activePanel: (RGB(0, 170, 170), RGB(0, 170, 170)), radius: 0,
+        text: RGB(85, 255, 255), muted: RGB(0, 170, 170),
+        positive: RGB(255, 255, 85), warning: RGB(255, 85, 85),
+        padStyle: .flat, meter: .segments, font: .monospaced, textShadow: false, dither: false)
+
+    /// Green code raining down a black screen, the deck as a terminal readout.
+    public static let matrix = Theme(
+        id: "matrix", name: "Matrix", layout: .matrix,
+        background: [RGB(0, 0, 0)], texture: .none, vignette: 0,
+        panel: (RGB(0, 10, 2), RGB(0, 10, 2)), panelBorder: RGB(0, 120, 40),
+        activePanel: (RGB(0, 40, 12), RGB(0, 40, 12)), radius: 2,
+        text: RGB(140, 255, 160), muted: RGB(0, 150, 50),
+        positive: RGB(0, 255, 65), warning: RGB(200, 255, 200),
+        padStyle: .flat, meter: .segments, font: .monospaced, textShadow: false, dither: true)
+
+    /// Whether the screens keep redrawing for this theme, and how often.
+    public var frameRate: Double? { layout == .matrix ? MatrixRain.fps : nil }
+
+    public static let all: [Theme] = [.classic, .graphite, .carbon, .midnight, .studio, .arcade, .orbit, .radio, .spec,
+                                      .commander, .matrix]
 
     public static func named(_ id: String?) -> Theme {
         all.first { $0.id == id } ?? .graphite
