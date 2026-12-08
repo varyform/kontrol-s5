@@ -203,6 +203,14 @@ final class Recorder: MIDISink {
         #expect(ScreenFrame.changedRows(nil, a) == 0..<272)
     }
 
+    @Test func keysTakeDjaysColours() {
+        #expect(Catalog.keyColor("8A") == Catalog.keyColor("8B"))
+        #expect(Catalog.keyColor("12B") == RGB(95, 207, 215))
+        #expect(Catalog.keyColor("1A") == RGB(107, 226, 166))
+        #expect(Catalog.keyColor("--") == nil && Catalog.keyColor("13A") == nil)
+        #expect(Set((1...12).compactMap { Catalog.keyColor("\($0)A").map { "\($0.r),\($0.g),\($0.b)" } }).count == 12)
+    }
+
     @Test func playStateFollowsThePlayEcho() {
         var st = BridgeState()
         st.feedback[Address(1, .note, Catalog.Note.play)] = 127

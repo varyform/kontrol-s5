@@ -72,7 +72,7 @@ public enum PageRenderer {
             c.text(tag, x, 42, 16, color)
             x += c.width(tag, 16) + 14
         }
-        c.text(p.key ?? "--", 470, 8, 44, t.text, .right, weight: .semibold)
+        c.text(p.key ?? "--", 470, 8, 44, p.keyColor ?? t.text, .right, weight: .semibold)
         c.text("KEY", 470, 52, 11, t.muted, .right)
 
         // Level meter.
@@ -164,7 +164,7 @@ public enum PageRenderer {
         if p.shift { tags.append(("SHIFT", RGB(255, 210, 90))) }
         var x = x0
         for (tag, color) in tags { x += c.pill(tag, x, 40, color) + 6 }
-        c.text(p.key ?? "--", x1, 6, 40, t.text, .right, weight: .semibold)
+        c.text(p.key ?? "--", x1, 6, 40, p.keyColor ?? t.text, .right, weight: .semibold)
         c.text("KEY", x1, 50, 10, t.muted, .right, weight: .semibold)
 
         // Tempo on a pitch-fader scale, centre is 0%.
@@ -297,7 +297,7 @@ extension PageRenderer {
             put(name, split + 2, row, line)
             put(value, cols - 2 - value.count, row, color)
         }
-        info(3, "Key", p.key ?? "--")
+        info(3, "Key", p.key ?? "--", p.keyColor.map(VGA.nearest) ?? VGA.white)
         info(4, "Tempo", p.tempo.map { String(format: "%+.1f%%", $0.percent) } ?? "--")
         info(5, "Range", p.tempo.map { "\u{B1}\($0.range)%" } ?? "--")
         info(6, "Loop", p.loopSize.map { "\($0) beats" } ?? "off", p.looping ? VGA.yellow : VGA.white)
@@ -400,7 +400,7 @@ extension PageRenderer {
         let state = p.loaded == false ? "NO TRACK" : p.playing ? "PLAYING" : "PAUSED"
         c.text(state, 58, 20, 15, p.playing ? t.positive : t.muted, weight: .bold)
         if p.master || p.synced { c.text(p.master ? "MASTER" : "SYNC", 58, 42, 11, t.warning, weight: .semibold) }
-        c.text(p.key ?? "--", 232, 16, 34, t.text, .right, weight: .bold)
+        c.text(p.key ?? "--", 232, 16, 34, p.keyColor ?? t.text, .right, weight: .bold)
         c.text("KEY", 232, 54, 9, t.muted, .right, weight: .semibold)
         let rows: [(String, String, Bool)] = [
             (p.tempo.map { "TEMPO \u{B1}\($0.range)%" } ?? "TEMPO", p.tempo.map { String(format: "%+.1f%%", $0.percent) } ?? "--", false),

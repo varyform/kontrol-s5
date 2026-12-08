@@ -12,6 +12,8 @@ public struct Page: Equatable, Sendable {
     public var loaded: Bool?
     public var playing: Bool
     public var key: String?
+    /// djay's colour for `key`.
+    public var keyColor: RGB? { key.flatMap(Catalog.keyColor) }
     /// (percent, ±range)
     public var tempo: Tempo?
     public var loopSize: String?

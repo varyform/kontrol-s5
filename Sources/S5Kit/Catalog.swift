@@ -238,6 +238,19 @@ public enum Catalog {
         return keys[value]
     }
 
+    /// djay's colour for a Camelot key, the same for A and B: round the
+    /// wheel from mint (1) through yellow, orange, red, purple and blue to
+    /// cyan (12). 1, 4-6, 9, 10 and 12 are sampled from djay's library; the
+    /// rest are between their neighbours' hues.
+    public static func keyColor(_ key: String) -> RGB? {
+        guard let n = Int(key.dropLast()), (1...12).contains(n) else { return nil }
+        return [
+            RGB(107, 226, 166), RGB(104, 227, 95), RGB(175, 230, 80), RGB(235, 198, 68),
+            RGB(241, 154, 55), RGB(236, 98, 42), RGB(235, 66, 94), RGB(227, 68, 193),
+            RGB(155, 56, 222), RGB(97, 74, 233), RGB(85, 141, 224), RGB(95, 207, 215),
+        ][n - 1]
+    }
+
     /// Djay tempo slider range value as ±percent.
     public static func tempoRange(_ value: UInt8) -> Int? {
         [5: 4, 8: 6, 10: 8, 13: 10, 20: 16, 32: 25, 64: 50, 95: 75][value]
