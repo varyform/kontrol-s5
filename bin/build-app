@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 
 APP_NAME="Kontrol S5 Bridge"
 BUNDLE_ID="info.varyform.kontrols5"
-VERSION="0.3.0"
+VERSION="0.4.0"
 TEAM="535S292559"
 NOTARY_PROFILE="${NOTARY_PROFILE:-hive-notary}"
 RELEASE=false

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-08
 
 - The key is shown in djay's colour for it (mint 1, yellow 4, orange 5, red
   6, purple 9, indigo 10, cyan 12…), in every theme that uses colour; Spec,
