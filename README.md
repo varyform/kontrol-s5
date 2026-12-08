@@ -141,8 +141,8 @@ Mixer:
 - **TEMPO** turns the tempo of the deck last touched; pushing it resets the
   tempo.
 - **Level meters** show the channel levels.
-- **Screensaver**: when no deck has played and the S5 sat untouched for 10
-  seconds, the screens go black with Mystify (bouncing lines or Bézier
+- **Screensaver**: when no deck has played and the S5 sat untouched for a
+  minute, the screens go black with Mystify (bouncing lines or Bézier
   curves trailing echoes, across both screens). Play a deck or touch any
   control to wake them; that control still does its job.
 

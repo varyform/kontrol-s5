@@ -44,9 +44,8 @@ final class Engine {
     @ObservationIgnored private var visualizerOn = false
     @ObservationIgnored private var themeSteps = 0
     @ObservationIgnored private var brightnessSteps = 0
-    /// Mystify on the screens once nothing has played and the S5 sat untouched
-    /// this long (short for now, while trying it out).
-    @ObservationIgnored private var idle = Idle(after: 10)
+    /// Mystify on the screens once nothing has played and the S5 sat untouched for a minute.
+    @ObservationIgnored private var idle = Idle(after: 60)
     private var now: Double { ProcessInfo.processInfo.systemUptime }
 
     func start() {

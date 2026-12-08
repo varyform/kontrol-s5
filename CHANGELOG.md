@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The screensaver waits a minute instead of 10 seconds.
 - The screens show each deck's FX: whether its FX section is on and which of
   effect slots 1–3 are enabled, in place of the jump size, which djay never
   reported. djay doesn't send which effect is in a slot, so there are no
