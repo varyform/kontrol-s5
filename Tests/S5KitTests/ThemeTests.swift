@@ -19,7 +19,9 @@ import UniformTypeIdentifiers
         a.feedback[Address(6, .note, Catalog.Info.loaded)] = 127
         a.feedback[Address(6, .cc, Catalog.Info.meter)] = 104
         a.feedback[Address(0, .cc, Catalog.Info.loop + 7)] = 127  // 4 beats
-        a.feedback[Address(0, .cc, Catalog.Info.jump + 6)] = 127  // 8 beats
+        a.feedback[Address(0, .note, Catalog.Note.fxActive)] = 127
+        a.feedback[Address(0, .note, Catalog.Note.fxEnable)] = 127
+        a.feedback[Address(0, .note, Catalog.Note.fxEnable + 2)] = 127
         a.feedback[Address(0, .note, Catalog.Note.loopPush)] = 127
         a.feedback[Address(0, .note, Catalog.Note.sync)] = 127
         a.feedback[Address(0, .cc, Catalog.Info.progress)] = 47
@@ -34,7 +36,7 @@ import UniformTypeIdentifiers
         b.feedback[Address(6, .cc, Catalog.Info.tempoRange)] = 10
         b.feedback[Address(6, .note, Catalog.Info.loaded + 1)] = 127
         b.feedback[Address(6, .cc, Catalog.Info.meter + 1)] = 40
-        b.feedback[Address(1, .cc, Catalog.Info.jump + 7)] = 127
+        b.feedback[Address(1, .note, Catalog.Note.fxEnable + 1)] = 127  // FX section off
         b.feedback[Address(9, .note, Catalog.Note.sync)] = 127  // master
         b.feedback[Address(1, .cc, Catalog.Info.progress)] = 88
         return [("hotcues", a, .left), ("sections", b, .right)]

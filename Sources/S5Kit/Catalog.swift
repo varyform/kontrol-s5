@@ -63,7 +63,6 @@ public enum Catalog {
         public static let loaded: UInt8 = 0  // notes 0-3
         public static let tempoRange: UInt8 = 8  // CC
         // On the deck channels:
-        public static let jump: UInt8 = 80  // CC 80-89, one flag per jumpIntervals
         public static let loop: UInt8 = 90  // CC 90-111, one flag per loopIntervals
         public static let key: UInt8 = 112
         public static let tempo: UInt8 = 113
@@ -73,11 +72,6 @@ public enum Catalog {
     /// Pad sizes in LOOP pad mode, as Djay keyPath fragments.
     public static let autoLoopSizes = ["025", "05", "1", "2", "4", "8", "16", "32"]
 
-    /// Djay keyPath fragment and label, in CC order from `Info.jump`.
-    public static let jumpIntervals: [(String, String)] = [
-        ("0125", "1/8"), ("025", "1/4"), ("05", "1/2"), ("1", "1"), ("2", "2"),
-        ("4", "4"), ("8", "8"), ("16", "16"), ("32", "32"), ("64", "64"),
-    ]
     /// In CC order from `Info.loop`.
     public static let loopIntervals: [(String, String)] = [
         ("003125", "1/32"), ("00625", "1/16"), ("0125", "1/8"), ("025", "1/4"), ("05", "1/2"),
@@ -224,9 +218,6 @@ public enum Catalog {
             out(Address(infoChannel, .cc, Info.meter + i), "turntable\(deck).monoMeter", continuous: true)
             out(Address(infoChannel, .cc, Info.playing + i), "turntable\(deck).playing", continuous: false)
             out(Address(infoChannel, .note, Info.loaded + i), "turntable\(deck).song.loadingSuccess", continuous: false)
-            for (k, (frag, _)) in jumpIntervals.enumerated() {
-                out(Address(ch, .cc, Info.jump + UInt8(k)), "turntable\(deck).skipping\(frag)BeatInterval", continuous: false)
-            }
             for (k, (frag, _)) in loopIntervals.enumerated() {
                 out(Address(ch, .cc, Info.loop + UInt8(k)), "turntable\(deck).autoLoop\(frag)BeatIntervalActive", continuous: false)
             }

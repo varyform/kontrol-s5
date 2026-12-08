@@ -52,6 +52,7 @@ final class Engine {
     func start() {
         do {
             let midi = try VirtualMIDI(name: DjayMapping.portName) { [weak self] message in
+                log.debug("from djay: \(message.bytes.map { String(format: "%02X", $0) }.joined(separator: " "), privacy: .public)")
                 DispatchQueue.main.async { MainActor.assumeIsolated { self?.bridge?.feedback(message) } }
             }
             self.midi = midi

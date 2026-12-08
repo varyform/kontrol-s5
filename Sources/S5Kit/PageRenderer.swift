@@ -73,12 +73,11 @@ public enum PageRenderer {
         // Level meter.
         c.meter(0, 68, W, 6, level: p.meter)
 
-        // Tiles: tempo, loop, jump.
+        // Tiles: tempo, loop, FX.
         let tiles: [(String, String, RGB, Bool)] = [
             (p.tempo.map { "TEMPO  ±\($0.range)%" } ?? "TEMPO",
              p.tempo.map { String(format: "%+.1f%%", $0.percent) } ?? "--", t.text, false),
             ("LOOP", p.loopSize ?? "--", t.positive, p.looping),
-            ("JUMP", p.jump ?? "--", t.text, false),
         ]
         for (k, (label, value, color, active)) in tiles.enumerated() {
             let x = 4 + k * 159
@@ -86,6 +85,9 @@ public enum PageRenderer {
             c.text(label, Double(x) + 10, 90, 13, t.muted)
             c.text(value, Double(x) + 77, 112, c.fit(value, 40, 136), color, .center, weight: .semibold)
         }
+        c.panel(322, 82, 154, 74, active: false)
+        c.text("FX", 332, 90, 13, p.fx ? t.text : t.muted)
+        c.fxSlots(CGRect(x: 334, y: 110, width: 130, height: 36), p, on: t.positive, radius: Double(t.radius) / 2)
 
         // Pads: two rows of four, as on the hardware.
         c.text(modeName(p.mode), 6, 162, 13, t.muted)
@@ -180,14 +182,15 @@ public enum PageRenderer {
             c.marker(mx, scaleY, t.positive)
         }
 
-        // Loop and jump as two chips.
+        // Loop and FX as two chips.
         let chipW = (x1 - x0 - 8) / 2
-        for (k, (label, v, active)) in [("LOOP", p.loopSize, p.looping), ("JUMP", p.jump, false)].enumerated() {
-            let left = x0 + Double(k) * (chipW + 8)
-            c.panel(Int(left), 128, Int(chipW), 40, active: active)
-            c.text(label, left + 12, 143, 11, active ? t.text : t.muted, weight: .semibold)
-            c.text(v ?? "--", left + chipW - 12, 136, 22, active ? t.text : t.positive, .right, weight: .semibold)
-        }
+        c.panel(Int(x0), 128, Int(chipW), 40, active: p.looping)
+        c.text("LOOP", x0 + 12, 143, 11, p.looping ? t.text : t.muted, weight: .semibold)
+        c.text(p.loopSize ?? "--", x0 + chipW - 12, 136, 22, p.looping ? t.text : t.positive, .right, weight: .semibold)
+        let fxLeft = x0 + chipW + 8
+        c.panel(Int(fxLeft), 128, Int(chipW), 40, active: false)
+        c.text("FX", fxLeft + 12, 143, 11, p.fx ? t.text : t.muted, weight: .semibold)
+        c.fxSlots(CGRect(x: fxLeft + chipW - 12 - 80, y: 136, width: 80, height: 24), p, on: t.positive, radius: 6)
 
         drawPads(p, c)
     }
@@ -210,6 +213,14 @@ extension PageRenderer {
         let panel = CGRect(x: 8, y: 8, width: 464, height: 140)
         c.gradientBox(panel, top: RGB(22, 22, 22), bottom: RGB(10, 10, 10), border: t.panelBorder, radius: 12, highlight: true)
         label("DECK \(["A", "B", "C", "D"][p.deck - 1])", 24, 22, t.muted, .left)
+        label("FX", 120, 22, p.fx ? t.text : t.muted, .left)
+        for k in 0..<3 {
+            let on = p.fxSlots[k]
+            c.ctx.setFillColor(Canvas.color(on ? (p.fx ? accent : RGB(150, 150, 146)) : RGB(46, 46, 46)))
+            c.ctx.addPath(CGPath(roundedRect: CGRect(x: 144 + Double(k) * 11, y: 21, width: 8, height: 8),
+                                 cornerWidth: 1.5, cornerHeight: 1.5, transform: nil))
+            c.ctx.fillPath()
+        }
         var right = 456.0
         let state = p.loaded == false ? "NO TRACK" : p.playing ? "PLAYING" : "PAUSED"
         label(state, right, 22, p.playing ? t.text : t.muted, .right)
@@ -401,12 +412,20 @@ extension PageRenderer {
             c.text(label, x, r.minY + 27, 8.5, on ? t.text : t.muted, .center, weight: .semibold)
         }
 
-        // Key and loop windows.
+        // Key and loop windows, and the FX lamps.
         let windowY = r.minY + 44
-        let keyW = 96.0
-        c.window(CGRect(x: r.minX + 8, y: windowY, width: keyW, height: 42), label: "KEY", value: p.key ?? "--", lit: p.key != nil)
-        c.window(CGRect(x: r.minX + 16 + keyW, y: windowY, width: r.width - 24 - keyW, height: 42), label: "LOOP",
+        let windowW = (r.width - 32) / 3
+        c.window(CGRect(x: r.minX + 8, y: windowY, width: windowW, height: 42), label: "KEY", value: p.key ?? "--", lit: p.key != nil)
+        c.window(CGRect(x: r.minX + 16 + windowW, y: windowY, width: windowW, height: 42), label: "LOOP",
                  value: p.loopSize ?? "--", lit: p.looping)
+        let fxBox = CGRect(x: r.minX + 24 + windowW * 2, y: windowY, width: windowW, height: 42)
+        c.gradientBox(fxBox, top: RGB(8, 7, 6), bottom: RGB(20, 18, 15), border: RGB(78, 74, 66), radius: 3, highlight: false)
+        c.text("FX", fxBox.minX + 7, fxBox.minY + 6, 8, p.fx ? t.text : t.muted, weight: .semibold)
+        // Slots 1-3, left to right.
+        for k in 0..<3 {
+            let x = fxBox.midX + Double(k - 1) * 18
+            c.lamp(x, fxBox.minY + 28, on: p.fxSlots[k], p.fx ? amber : Canvas.shade(amber, -0.45))
+        }
 
         // Band selector: the pad mode.
         let modes: [(PadMode, String)] = [(.hotcue, "HOTCUE"), (.sections, "SECTION"), (.loop, "LOOP"),
@@ -726,6 +745,35 @@ private struct Canvas {
         return w
     }
 
+    // MARK: FX
+
+    /// FX slots 1-3 as numbered squares: filled when the slot is on, dimmed
+    /// while the deck's FX section is off.
+    func fxSlots(_ r: CGRect, _ p: Page, on: RGB, radius: Double) {
+        let gap = 6.0, w = (r.width - gap * 2) / 3
+        for k in 0..<3 {
+            let box = CGRect(x: r.minX + Double(k) * (w + gap), y: r.minY, width: w, height: r.height)
+            let lit = p.fxSlots[k]
+            let fill = lit ? (p.fx ? on : Self.shade(on, -0.55)) : Self.shade(theme.panel.1, 0.15)
+            ctx.setFillColor(Self.color(fill))
+            ctx.addPath(CGPath(roundedRect: box, cornerWidth: radius, cornerHeight: radius, transform: nil))
+            ctx.fillPath()
+            if !lit, let border = theme.panelBorder {
+                ctx.setStrokeColor(Self.color(border))
+                ctx.setLineWidth(1)
+                ctx.addPath(CGPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), cornerWidth: radius, cornerHeight: radius, transform: nil))
+                ctx.strokePath()
+            }
+            let digit = "\(k + 1)", size = min(18, r.height * 0.55)
+            text(digit, box.midX, box.midY - size * 0.36, size, lit ? Self.ink(on: fill) : theme.muted, .center, weight: .bold, shadow: false)
+        }
+    }
+
+    /// Black or white, whichever reads on `c`.
+    static func ink(on c: RGB) -> RGB {
+        0.299 * Double(c.r) + 0.587 * Double(c.g) + 0.114 * Double(c.b) > 150 ? RGB(16, 16, 16) : RGB(250, 250, 250)
+    }
+
     // MARK: Spec parts
 
     /// An off-white keycap, tinted when `tint` is set, with a dash in the
@@ -779,7 +827,7 @@ private struct Canvas {
         text(label, r.minX + 7, r.minY + 6, 8, theme.muted, weight: .semibold)
         ctx.saveGState()
         if lit { ctx.setShadow(offset: .zero, blur: 6, color: Self.color(amber, 0.8)) }
-        text(value, r.maxX - 8, r.minY + 9, fit(value, 26, r.width - 40), lit ? amber : Self.shade(amber, -0.6), .right, weight: .bold)
+        text(value, r.maxX - 8, r.minY + 16, fit(value, 22, r.width - 16), lit ? amber : Self.shade(amber, -0.6), .right, weight: .bold)
         ctx.restoreGState()
     }
 

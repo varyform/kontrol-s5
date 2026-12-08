@@ -41,6 +41,10 @@ and the pads as a row of chrome piano keys. Spec is a black instrument
 panel: thin numerals for key, tempo and loop, a dot grid for position and
 level, and off-white keycaps tinted by their cue.
 
+Every layout shows the deck's FX: whether its FX section is on and which of
+effect slots 1–3 are enabled. djay doesn't tell controllers which effect is
+in a slot or the beat-jump size, so the screens can't show those.
+
 ## Screens
 
 Every theme, left screen deck A playing with hotcues, right screen deck B

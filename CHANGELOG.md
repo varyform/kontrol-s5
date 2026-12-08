@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The screens show each deck's FX: whether its FX section is on and which of
+  effect slots 1–3 are enabled, in place of the jump size, which djay never
+  reported. djay doesn't send which effect is in a slot, so there are no
+  names. Install the Djay mapping again to drop the unused jump outputs.
 - Spec, a theme after a black instrument panel: thin monospaced numerals for
   key, tempo and loop, a dot grid for track position and level, and pads as
   off-white keycaps tinted by their cue, with a red ring on engaged ones.

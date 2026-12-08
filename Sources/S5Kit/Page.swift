@@ -14,7 +14,10 @@ public struct Page: Equatable, Sendable {
     public var tempo: Tempo?
     public var loopSize: String?
     public var looping: Bool
-    public var jump: String?
+    /// The deck's FX section, and which of its three effect slots are on.
+    /// djay reports only on/off, not which effect sits in a slot.
+    public var fx: Bool
+    public var fxSlots: [Bool]
     public var meter: UInt8
     /// How far the track has played, 0...1.
     public var progress: Double?
@@ -77,7 +80,8 @@ public struct Page: Equatable, Sendable {
         }
         loopSize = single(Catalog.Info.loop, Catalog.loopIntervals)
         looping = note(Catalog.Note.loopPush)
-        jump = single(Catalog.Info.jump, Catalog.jumpIntervals)
+        fx = note(Catalog.Note.fxActive)
+        fxSlots = (0..<3).map { note(Catalog.Note.fxEnable + UInt8($0)) }
         meter = st.value(Address(info, .cc, Catalog.Info.meter + i)) ?? 0
         progress = st.value(Address(ch, .cc, Catalog.Info.progress)).map { Double($0) / 127 }
         synced = note(Catalog.Note.sync)
