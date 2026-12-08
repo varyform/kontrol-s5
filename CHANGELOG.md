@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- El Estepario, a theme after El Estepario Siberiano's drum videos: his
+  wood-slat studio wall, an info panel with a YouTube-red progress bar, the
+  pads as drums wrapped in their cue colours, and a tiny bearded drummer who
+  plays harder and faster the louder the deck is.
 - The screens show whether each deck is playing again: they read djay's
   play/pause echo, as the PLAY buttons do, instead of an output djay only
   sends once at load. The screensaver uses it too. Install the Djay mapping

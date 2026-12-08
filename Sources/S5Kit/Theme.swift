@@ -22,7 +22,9 @@ public struct Theme: Identifiable, Equatable, Sendable {
     /// `spec` is a black instrument panel: thin numerals, a dot grid, keycaps.
     /// `commander` is a Norton/Volkov Commander or Far Manager text screen.
     /// `matrix` is green code raining down a black screen.
-    public enum Layout: Sendable { case tiles, orbit, radio, spec, commander, matrix }
+    /// `drummer` is a drummer's studio: wood-slat wall, drums for pads, and a
+    /// tiny bearded drummer playing as hard as the deck is loud.
+    public enum Layout: Sendable { case tiles, orbit, radio, spec, commander, matrix, drummer }
     public enum PadStyle: Sendable { case flat, bevel, glow }
     public enum MeterStyle: Sendable { case bar, segments }
     public enum FontDesign: Sendable { case standard, rounded, monospaced, futura }
@@ -161,10 +163,27 @@ public struct Theme: Identifiable, Equatable, Sendable {
         padStyle: .flat, meter: .segments, font: .monospaced, textShadow: false, dither: true)
 
     /// Whether the screens keep redrawing for this theme, and how often.
-    public var frameRate: Double? { layout == .matrix ? MatrixRain.fps : nil }
+    public var frameRate: Double? {
+        switch layout {
+        case .matrix: MatrixRain.fps
+        case .drummer: 20
+        default: nil
+        }
+    }
+
+    /// After El Estepario Siberiano's drum videos: his wood-slat studio wall,
+    /// drums for pads, and a tiny bearded drummer playing along.
+    public static let estepario = Theme(
+        id: "estepario", name: "El Estepario", layout: .drummer,
+        background: [RGB(190, 124, 64)], texture: .none, vignette: 0,
+        panel: (RGB(24, 18, 14), RGB(12, 9, 7)), panelBorder: RGB(70, 52, 38),
+        activePanel: (RGB(80, 20, 24), RGB(50, 12, 14)), radius: 10,
+        text: RGB(250, 244, 236), muted: RGB(176, 156, 136),
+        positive: RGB(255, 48, 64), warning: RGB(255, 196, 80),
+        padStyle: .bevel, meter: .bar, font: .standard, textShadow: true, dither: true)
 
     public static let all: [Theme] = [.classic, .graphite, .carbon, .midnight, .studio, .arcade, .orbit, .radio, .spec,
-                                      .commander, .matrix]
+                                      .commander, .matrix, .estepario]
 
     public static func named(_ id: String?) -> Theme {
         all.first { $0.id == id } ?? .graphite
