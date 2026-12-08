@@ -33,11 +33,13 @@ what djay sends back.
 
 The menu shows whether the S5, its screens and the MIDI port are working,
 and picks the screens' theme: Classic, Graphite, Carbon, Midnight, Studio,
-Arcade, Orbit or Radio. Orbit has its own layout: the deck as a platter with
+Arcade, Orbit, Radio or Spec. Orbit has its own layout: the deck as a platter with
 the track's progress round its rim and the level inside, tempo on a
 pitch-fader scale. Radio is an old radio-cassette: a backlit VU meter for the
 level, a tuning dial for tempo and track position, lamps for play and sync,
-and the pads as a row of chrome piano keys.
+and the pads as a row of chrome piano keys. Spec is a black instrument
+panel: thin numerals for key, tempo and loop, a dot grid for position and
+level, and off-white keycaps tinted by their cue.
 
 ## Screens
 
@@ -59,6 +61,10 @@ paused in SECTIONS mode:
 | Orbit | Radio |
 |---|---|
 | ![Orbit](docs/screens/theme-orbit.png) | ![Radio](docs/screens/theme-radio.png) |
+
+| Spec |
+|---|
+| ![Spec](docs/screens/theme-spec.png) |
 
 The AUX visualizer and the screensaver use both screens as one picture:
 

@@ -47,6 +47,7 @@ public enum PageRenderer {
         switch c.theme.layout {
         case .orbit: return drawOrbit(p, c)
         case .radio: return drawRadio(p, c)
+        case .spec: return drawSpec(p, c)
         case .tiles: break
         }
         let t = c.theme
@@ -189,6 +190,102 @@ public enum PageRenderer {
         }
 
         drawPads(p, c)
+    }
+}
+
+// MARK: - Spec
+
+extension PageRenderer {
+    /// A black instrument panel after spec-01: the display on top (state,
+    /// thin numerals for key, tempo and loop, a dot grid for position and
+    /// level), a "12 TABS"-style header, then two rows of keycaps.
+    fileprivate static func drawSpec(_ p: Page, _ c: Canvas) {
+        let t = c.theme
+        let accent = t.positive
+        let label = { (s: String, x: Double, y: Double, color: RGB, align: Canvas.Align) in
+            c.text(s, x, y, 9, color, align, weight: .medium, kern: 1.8)
+        }
+
+        // The display.
+        let panel = CGRect(x: 8, y: 8, width: 464, height: 140)
+        c.gradientBox(panel, top: RGB(22, 22, 22), bottom: RGB(10, 10, 10), border: t.panelBorder, radius: 12, highlight: true)
+        label("DECK \(["A", "B", "C", "D"][p.deck - 1])", 24, 22, t.muted, .left)
+        var right = 456.0
+        let state = p.loaded == false ? "NO TRACK" : p.playing ? "PLAYING" : "PAUSED"
+        label(state, right, 22, p.playing ? t.text : t.muted, .right)
+        right -= c.width(state, 9, kern: 1.8) + 14
+        if p.master || p.synced {
+            label(p.master ? "MASTER" : "SYNC", right, 22, accent, .right)
+        }
+
+        // Key · tempo · loop in thin numerals, a soft glow like a lit display.
+        let fields: [(String, String, Bool)] = [
+            (p.key ?? "--", "KEY", false),
+            (p.tempo.map { String(format: "%+.1f", $0.percent) } ?? "--", p.tempo.map { "TEMPO \u{B1}\($0.range)" } ?? "TEMPO", false),
+            (p.loopSize ?? "--", "LOOP", p.looping),
+        ]
+        let size = 40.0, gap = 34.0
+        var x = 24.0
+        for (k, (value, name, lit)) in fields.enumerated() {
+            if k > 0 {
+                c.ctx.setFillColor(Canvas.color(t.muted))
+                c.ctx.fillEllipse(in: CGRect(x: x - gap / 2 - 2.5, y: 58, width: 5, height: 5))
+            }
+            c.ctx.saveGState()
+            c.ctx.setShadow(offset: .zero, blur: 7, color: Canvas.color(lit ? accent : RGB(255, 255, 255), 0.35))
+            c.text(value, x, 44, size, lit ? accent : t.text, weight: .light, shadow: false)
+            c.ctx.restoreGState()
+            label(name, x + 1, 90, lit ? accent : t.muted, .left)
+            x += max(c.width(value, size, weight: .light), c.width(name, 9, kern: 1.8)) + gap
+        }
+
+        // Dot grid: track position, then the level.
+        let cols = 36, pitch = 11.0, dotSize = 8.0, gridX = 456 - Double(cols) * pitch + 3
+        let rows: [(String, Int, Int?)] = [
+            ("POS", Int(((p.progress ?? 0) * Double(cols)).rounded(.down)), p.progress.map { min(cols - 1, Int($0 * Double(cols))) }),
+            ("LVL", Int((Double(p.meter) / 127 * Double(cols)).rounded()), nil),
+        ]
+        for (r, (name, filled, current)) in rows.enumerated() {
+            let y = 112 + Double(r) * 13
+            label(name, 24, y, t.muted, .left)
+            for col in 0..<cols {
+                let color: RGB = if col == current {
+                    accent
+                } else if col < filled {
+                    r == 1 && col >= cols - 4 ? accent : RGB(150, 150, 146)
+                } else {
+                    RGB(46, 46, 46)
+                }
+                c.ctx.setFillColor(Canvas.color(color))
+                c.ctx.addPath(CGPath(roundedRect: CGRect(x: gridX + Double(col) * pitch, y: y, width: dotSize, height: dotSize),
+                                     cornerWidth: 1.5, cornerHeight: 1.5, transform: nil))
+                c.ctx.fillPath()
+            }
+        }
+
+        // Header: the deck letter in red, the pad mode, a hairline.
+        let mode = modeName(p.mode)
+        c.text(["A", "B", "C", "D"][p.deck - 1], 12, 156, 11, accent, weight: .medium)
+        c.text(mode, 28, 157, 10, t.muted, weight: .medium, kern: 1.8)
+        let ruleX = 28 + c.width(mode, 10, kern: 1.8) + 10
+        c.ctx.setFillColor(Canvas.color(RGB(46, 46, 46)))
+        c.ctx.fill(CGRect(x: ruleX, y: 162, width: 472 - ruleX, height: 1))
+
+        // Keycaps: tinted by their cue when set; latched ones get the red ring.
+        let latching = ![.hotcue, .sections].contains(p.mode)
+        for row in 0..<2 {
+            let tray = CGRect(x: 8, y: 174 + Double(row) * 50, width: 464, height: 34)
+            c.gradientBox(tray, top: RGB(30, 30, 30), bottom: RGB(18, 18, 18), border: nil, radius: 8, highlight: false)
+            let w = (tray.width - 6 - 6) / 4
+            for k in 0..<4 {
+                let pad = p.pads[row * 4 + k]
+                let key = CGRect(x: tray.minX + 3 + Double(k) * (w + 2), y: tray.minY + 3, width: w, height: tray.height - 6)
+                c.keycap(key, tint: pad.on ? pad.color : nil, ring: latching && pad.on ? accent : nil)
+                let caption = pad.label.uppercased()
+                c.text(caption, key.midX, tray.maxY + 4, c.fit(caption, 8, w - 4), latching && pad.on ? t.text : t.muted,
+                       .center, weight: .medium, kern: 1.2)
+            }
+        }
     }
 }
 
@@ -629,6 +726,32 @@ private struct Canvas {
         return w
     }
 
+    // MARK: Spec parts
+
+    /// An off-white keycap, tinted when `tint` is set, with a dash in the
+    /// middle; `ring` draws the selected outline round it.
+    func keycap(_ r: CGRect, tint: RGB?, ring: RGB?) {
+        func mix(_ a: RGB, _ b: RGB, _ f: Double) -> RGB {
+            RGB(UInt8(Double(a.r) + (Double(b.r) - Double(a.r)) * f), UInt8(Double(a.g) + (Double(b.g) - Double(a.g)) * f),
+                UInt8(Double(a.b) + (Double(b.b) - Double(a.b)) * f))
+        }
+        let top = tint.map { mix(RGB(246, 246, 242), $0, 0.38) } ?? RGB(246, 246, 242)
+        let bottom = tint.map { mix(RGB(222, 222, 218), $0, 0.5) } ?? RGB(222, 222, 218)
+        // The lip, then the face over it.
+        gradientBox(r, top: Self.shade(bottom, -0.2), bottom: Self.shade(bottom, -0.35), border: nil, radius: 5, highlight: false)
+        gradientBox(CGRect(x: r.minX, y: r.minY, width: r.width, height: r.height - 4), top: top, bottom: bottom,
+                    border: nil, radius: 5, highlight: true)
+        let dash = tint.map { Self.shade($0, -0.15) } ?? RGB(170, 170, 166)
+        ctx.setFillColor(Self.color(dash))
+        ctx.fill(CGRect(x: r.midX - 8, y: r.midY - 3, width: 16, height: 2))
+        if let ring {
+            ctx.setStrokeColor(Self.color(ring))
+            ctx.setLineWidth(2)
+            ctx.addPath(CGPath(roundedRect: r.insetBy(dx: -1, dy: -1), cornerWidth: 6, cornerHeight: 6, transform: nil))
+            ctx.strokePath()
+        }
+    }
+
     // MARK: Radio parts
 
     /// A round indicator lamp: lit with a glow, or dark glass.
@@ -702,10 +825,11 @@ private struct Canvas {
 
     // MARK: Text
 
-    enum Weight { case regular, medium, semibold, bold }
+    enum Weight { case light, regular, medium, semibold, bold }
 
     private func font(_ size: Double, _ weight: Weight) -> CTFont {
         let w: NSFont.Weight = switch weight {
+        case .light: .light
         case .regular: .regular
         case .medium: .medium
         case .semibold: .semibold
@@ -713,7 +837,7 @@ private struct Canvas {
         }
         if theme.font == .futura {
             let name = switch weight {
-            case .regular, .medium: "Futura-Medium"
+            case .light, .regular, .medium: "Futura-Medium"
             case .semibold, .bold: "Futura-Bold"
             }
             if let f = NSFont(name: name, size: size) { return f as CTFont }
@@ -730,13 +854,14 @@ private struct Canvas {
         return base as CTFont
     }
 
-    private func line(_ s: String, _ size: Double, _ color: RGB, _ weight: Weight) -> CTLine {
-        let attrs = [kCTFontAttributeName: font(size, weight), kCTForegroundColorAttributeName: Self.color(color)] as CFDictionary
+    private func line(_ s: String, _ size: Double, _ color: RGB, _ weight: Weight, kern: Double = 0) -> CTLine {
+        let attrs = [kCTFontAttributeName: font(size, weight), kCTForegroundColorAttributeName: Self.color(color),
+                     kCTKernAttributeName: kern as CFNumber] as CFDictionary
         return CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, s as CFString, attrs)!)
     }
 
-    func width(_ s: String, _ size: Double, weight: Weight = .medium) -> Double {
-        CTLineGetTypographicBounds(line(s, size, theme.text, weight), nil, nil, nil)
+    func width(_ s: String, _ size: Double, weight: Weight = .medium, kern: Double = 0) -> Double {
+        CTLineGetTypographicBounds(line(s, size, theme.text, weight, kern: kern), nil, nil, nil)
     }
 
     /// Largest size up to `max` at which `s` fits in `width`.
@@ -747,8 +872,8 @@ private struct Canvas {
 
     /// Draws `s` with its cap-height box starting at `top`.
     func text(_ s: String, _ x: Double, _ top: Double, _ size: Double, _ color: RGB, _ align: Align = .left,
-              weight: Weight = .medium, shadow: Bool = true) {
-        let l = line(s, size, color, weight)
+              weight: Weight = .medium, shadow: Bool = true, kern: Double = 0) {
+        let l = line(s, size, color, weight, kern: kern)
         let w = CTLineGetTypographicBounds(l, nil, nil, nil)
         let left = switch align {
         case .left: x

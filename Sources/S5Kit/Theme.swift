@@ -19,7 +19,8 @@ public struct Theme: Identifiable, Equatable, Sendable {
     /// Where things go: `tiles` is the original grid, `orbit` puts the deck in
     /// a round platter with progress and level around it.
     /// `radio` is an old receiver: VU meter, tuning dial, piano keys.
-    public enum Layout: Sendable { case tiles, orbit, radio }
+    /// `spec` is a black instrument panel: thin numerals, a dot grid, keycaps.
+    public enum Layout: Sendable { case tiles, orbit, radio, spec }
     public enum PadStyle: Sendable { case flat, bevel, glow }
     public enum MeterStyle: Sendable { case bar, segments }
     public enum FontDesign: Sendable { case standard, rounded, monospaced, futura }
@@ -125,7 +126,18 @@ public struct Theme: Identifiable, Equatable, Sendable {
         positive: RGB(110, 230, 120), warning: RGB(255, 172, 60),
         padStyle: .bevel, meter: .bar, font: .futura, textShadow: false, dither: true)
 
-    public static let all: [Theme] = [.classic, .graphite, .carbon, .midnight, .studio, .arcade, .orbit, .radio]
+    /// A black instrument panel after spec-01: thin monospaced numerals, a dot
+    /// grid for position and level, off-white keycaps tinted by their cue.
+    public static let spec = Theme(
+        id: "spec", name: "Spec", layout: .spec,
+        background: [RGB(4, 4, 4), RGB(0, 0, 0)], texture: .none, vignette: 0,
+        panel: (RGB(20, 20, 20), RGB(11, 11, 11)), panelBorder: RGB(46, 46, 46),
+        activePanel: (RGB(20, 20, 20), RGB(11, 11, 11)), radius: 12,
+        text: RGB(236, 236, 232), muted: RGB(128, 128, 124),
+        positive: RGB(255, 70, 24), warning: RGB(255, 70, 24),
+        padStyle: .bevel, meter: .segments, font: .monospaced, textShadow: false, dither: true)
+
+    public static let all: [Theme] = [.classic, .graphite, .carbon, .midnight, .studio, .arcade, .orbit, .radio, .spec]
 
     public static func named(_ id: String?) -> Theme {
         all.first { $0.id == id } ?? .graphite

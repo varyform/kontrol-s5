@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Spec, a theme after a black instrument panel: thin monospaced numerals for
+  key, tempo and loop, a dot grid for track position and level, and pads as
+  off-white keycaps tinted by their cue, with a red ring on engaged ones.
+
 ## 0.3.0 — 2026-12-08
 
 - Brightness for the S5's LEDs and screens: the right deck's top-left screen
