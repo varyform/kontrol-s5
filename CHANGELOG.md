@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The screens show whether each deck is playing again: they read djay's
+  play/pause echo, as the PLAY buttons do, instead of an output djay only
+  sends once at load. The screensaver uses it too. Install the Djay mapping
+  again to drop the unused output.
 - The SECTIONS pad mode is now PHRASES, as djay calls them, and its pads read
   "PHRASE 1" to "PHRASE 8" instead of "§1" to "§8" ("PHR 1" where the full
   name doesn't fit).

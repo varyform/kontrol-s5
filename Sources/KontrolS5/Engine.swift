@@ -136,7 +136,7 @@ final class Engine {
         }
         screenWorker.hideVisualizer()
         let playing = (0..<4).contains {
-            bridge.state.isOn(Address(Catalog.infoChannel, .cc, Catalog.Info.playing + UInt8($0)))
+            bridge.state.isOn(Address(Catalog.deckChannel($0 + 1), .note, Catalog.Note.play))
         }
         if idle.update(now: now, playing: playing) {
             screenWorker.showScreensaver()

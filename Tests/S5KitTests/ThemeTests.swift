@@ -15,7 +15,7 @@ import UniformTypeIdentifiers
         a.feedback[Address(0, .cc, Catalog.Info.key)] = 10  // 8A
         a.feedback[Address(0, .cc, Catalog.Info.tempo)] = 72
         a.feedback[Address(6, .cc, Catalog.Info.tempoRange)] = 10
-        a.feedback[Address(6, .cc, Catalog.Info.playing)] = 127
+        a.feedback[Address(0, .note, Catalog.Note.play)] = 127
         a.feedback[Address(6, .note, Catalog.Info.loaded)] = 127
         a.feedback[Address(6, .cc, Catalog.Info.meter)] = 104
         a.feedback[Address(0, .cc, Catalog.Info.loop + 7)] = 127  // 4 beats

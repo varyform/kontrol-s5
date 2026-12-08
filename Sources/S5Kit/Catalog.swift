@@ -59,7 +59,6 @@ public enum Catalog {
     public enum Info {
         // On the info channel, one per deck:
         public static let meter: UInt8 = 0  // CC 0-3
-        public static let playing: UInt8 = 4  // CC 4-7
         public static let loaded: UInt8 = 0  // notes 0-3
         public static let tempoRange: UInt8 = 8  // CC
         // On the deck channels:
@@ -216,7 +215,6 @@ public enum Catalog {
             let i = UInt8(deck - 1)
             let ch = deckChannel(deck)
             out(Address(infoChannel, .cc, Info.meter + i), "turntable\(deck).monoMeter", continuous: true)
-            out(Address(infoChannel, .cc, Info.playing + i), "turntable\(deck).playing", continuous: false)
             out(Address(infoChannel, .note, Info.loaded + i), "turntable\(deck).song.loadingSuccess", continuous: false)
             for (k, (frag, _)) in loopIntervals.enumerated() {
                 out(Address(ch, .cc, Info.loop + UInt8(k)), "turntable\(deck).autoLoop\(frag)BeatIntervalActive", continuous: false)

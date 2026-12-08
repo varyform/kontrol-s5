@@ -72,7 +72,9 @@ public struct Page: Equatable, Sendable {
             }
         }
         loaded = flag(Address(info, .note, Catalog.Info.loaded + i))
-        playing = flag(Address(info, .cc, Catalog.Info.playing + i)) ?? note(Catalog.Note.play)
+        // djay's echo of play/pause, as on the PLAY button; its `playing`
+        // output is sent once at load and never again.
+        playing = note(Catalog.Note.play)
         key = st.value(Address(ch, .cc, Catalog.Info.key)).flatMap(Catalog.keyLabel)
         if let pos = st.value(Address(ch, .cc, Catalog.Info.tempo)),
            let range = st.value(Address(info, .cc, Catalog.Info.tempoRange)).flatMap(Catalog.tempoRange) {

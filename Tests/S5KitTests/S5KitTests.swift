@@ -203,11 +203,20 @@ final class Recorder: MIDISink {
         #expect(ScreenFrame.changedRows(nil, a) == 0..<272)
     }
 
+    @Test func playStateFollowsThePlayEcho() {
+        var st = BridgeState()
+        st.feedback[Address(1, .note, Catalog.Note.play)] = 127
+        #expect(!Page(st, .left).playing)
+        #expect(Page(st, .right).playing)
+        st.feedback[Address(1, .note, Catalog.Note.play)] = 0
+        #expect(!Page(st, .right).playing)
+    }
+
     @Test func pageRenders() throws {
         var st = BridgeState()
         st.feedback[Address(0, .note, Catalog.Note.hotcue)] = 1
         st.feedback[Address(0, .cc, Catalog.Info.key)] = 81
-        st.feedback[Address(6, .cc, Catalog.Info.playing)] = 127
+        st.feedback[Address(0, .note, Catalog.Note.play)] = 127
         let px = PageRenderer.render(Page(st, .left))
         #expect(px.rgba.count == 480 * 272 * 4)
         // The deck letter box is white for deck A.
