@@ -11,7 +11,7 @@ middle. It reads the S5 over HID and sends MIDI to djay on a virtual port
 called **Kontrol S5 Bridge**. It lights the LEDs and draws the screens from
 what djay sends back.
 
-![Both S5 screens in the Orbit theme: deck A playing with hotcues, deck B paused in SECTIONS mode](docs/screens/theme-orbit.png)
+![Both S5 screens in the Orbit theme: deck A playing with hotcues, deck B paused in PHRASES mode](docs/screens/theme-orbit.png)
 
 ## Requirements
 
@@ -48,7 +48,7 @@ in a slot or the beat-jump size, so the screens can't show those.
 ## Screens
 
 Every theme, left screen deck A playing with hotcues, right screen deck B
-paused in SECTIONS mode:
+paused in PHRASES mode:
 
 | Classic | Graphite (default) |
 |---|---|
@@ -112,14 +112,14 @@ Screen buttons:
 | 1 | left deck: next screen theme (Shift: previous); right deck: brightness | show/hide library |
 | 2 | previous section (Shift: first) | beat jump back |
 | 3 | next section | beat jump forward (Shift: jump size) |
-| 4 | SECTIONS pad mode | LOOP pad mode |
+| 4 | PHRASES pad mode | LOOP pad mode |
 
 - **Brightness** (right deck, top-left screen button) dims every LED and both
   screens a step per press: 100, 60, 30, 10% and round to full; Shift goes a
   step brighter. It's also in the menu, and remembered. With NI's hardware
   agent running, the left deck's button dims too: that's the agent's own
   brightness control (`mise run ni-off` stops it).
-- **SECTIONS** pads jump to djay 6's named song sections (Intro, Drop…) in
+- **PHRASES** pads jump to djay 6's named phrases (Intro, Drop…) in
   their colours. Shift+pad queues the jump for the end of the phrase.
 - **LOOP** pads set loops of ¼ to 32 beats.
 

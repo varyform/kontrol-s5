@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The SECTIONS pad mode is now PHRASES, as djay calls them, and its pads read
+  "PHRASE 1" to "PHRASE 8" instead of "§1" to "§8" ("PHR 1" where the full
+  name doesn't fit).
 - The screensaver waits a minute instead of 10 seconds.
 - The screens show each deck's FX: whether its FX section is on and which of
   effect slots 1–3 are enabled, in place of the jump size, which djay never

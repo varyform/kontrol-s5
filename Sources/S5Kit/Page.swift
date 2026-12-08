@@ -4,6 +4,8 @@ public struct Page: Equatable, Sendable {
         public var label: String
         public var color: RGB
         public var on: Bool
+        /// Shown instead of `label` where that won't fit at full size.
+        public var short: String? = nil
     }
 
     public var deck: Int
@@ -56,7 +58,7 @@ public struct Page: Equatable, Sendable {
             case .sections:
                 // Djay sends a section's colour over MIDI, not its name.
                 let t = st.value(Address(ch, .note, Catalog.Note.section + n)) ?? 0
-                return Pad(label: "§\(p + 1)", color: Palette.token(t), on: t > 0)
+                return Pad(label: "PHRASE \(p + 1)", color: Palette.token(t), on: t > 0, short: "PHR \(p + 1)")
             case .loop:
                 let label = Catalog.autoLoopSizes[p].replacingOccurrences(of: "025", with: "1/4")
                     .replacingOccurrences(of: "05", with: "1/2")

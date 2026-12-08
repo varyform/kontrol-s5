@@ -97,7 +97,7 @@ public enum PageRenderer {
     static func modeName(_ m: PadMode) -> String {
         switch m {
         case .hotcue: "HOTCUE"
-        case .sections: "SECTIONS"
+        case .sections: "PHRASES"
         case .loop: "LOOP"
         case .stems: "STEMS"
         case .sampler: "SAMPLER"
@@ -292,7 +292,7 @@ extension PageRenderer {
                 let pad = p.pads[row * 4 + k]
                 let key = CGRect(x: tray.minX + 3 + Double(k) * (w + 2), y: tray.minY + 3, width: w, height: tray.height - 6)
                 c.keycap(key, tint: pad.on ? pad.color : nil, ring: latching && pad.on ? accent : nil)
-                let caption = pad.label.uppercased()
+                let caption = c.label(pad, 8, w - 4, kern: 1.2).uppercased()
                 c.text(caption, key.midX, tray.maxY + 4, c.fit(caption, 8, w - 4), latching && pad.on ? t.text : t.muted,
                        .center, weight: .medium, kern: 1.2)
             }
@@ -428,7 +428,7 @@ extension PageRenderer {
         }
 
         // Band selector: the pad mode.
-        let modes: [(PadMode, String)] = [(.hotcue, "HOTCUE"), (.sections, "SECTION"), (.loop, "LOOP"),
+        let modes: [(PadMode, String)] = [(.hotcue, "HOTCUE"), (.sections, "PHRASE"), (.loop, "LOOP"),
                                           (.stems, "STEMS"), (.sampler, "SAMPLER")]
         let band = r.width / Double(modes.count)
         for (k, (mode, label)) in modes.enumerated() {
@@ -508,7 +508,8 @@ extension PageRenderer {
         let w = (468 - gap * 7) / 8
         for (k, pad) in p.pads.enumerated() {
             let x = left + Double(k) * (w + gap)
-            c.text(pad.label, x + w / 2, y + 1, c.fit(pad.label, 9, w - 4), c.theme.text, .center, weight: .semibold)
+            let label = c.label(pad, 9, w - 4, weight: .semibold)
+            c.text(label, x + w / 2, y + 1, c.fit(label, 9, w - 4), c.theme.text, .center, weight: .semibold)
             // Cues and sections light up when set; loops, stems and samples
             // are engaged, so their keys go down.
             let latched = pad.on && ![.hotcue, .sections].contains(p.mode)
@@ -628,7 +629,8 @@ private struct Canvas {
         }
         let bright = Int(c.r) + Int(c.g) + Int(c.b) > 400
         let dark = pad.on && bright
-        text(pad.label, Double(x) + Double(w) / 2, Double(y) + 12, fit(pad.label, 18, Double(w) - 10),
+        let label = self.label(pad, 18, Double(w) - 10, weight: .semibold)
+        text(label, Double(x) + Double(w) / 2, Double(y) + 12, fit(label, 18, Double(w) - 10),
              dark ? Palette.background : theme.text, .center, weight: .semibold, shadow: !dark)
     }
 
@@ -910,6 +912,12 @@ private struct Canvas {
 
     func width(_ s: String, _ size: Double, weight: Weight = .medium, kern: Double = 0) -> Double {
         CTLineGetTypographicBounds(line(s, size, theme.text, weight, kern: kern), nil, nil, nil)
+    }
+
+    /// The pad's label, or its short one when the label won't fit `width` at `size`.
+    func label(_ pad: Page.Pad, _ size: Double, _ width: Double, weight: Weight = .medium, kern: Double = 0) -> String {
+        guard let short = pad.short, self.width(pad.label, size, weight: weight, kern: kern) > width else { return pad.label }
+        return short
     }
 
     /// Largest size up to `max` at which `s` fits in `width`.
