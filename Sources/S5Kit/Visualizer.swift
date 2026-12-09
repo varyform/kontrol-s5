@@ -13,10 +13,10 @@ public final class Visualizer {
     public static let height = Pixels.height
     public static let effectDuration = 20.0
 
-    private let W = Visualizer.width, H = Visualizer.height
+    let W = Visualizer.width, H = Visualizer.height
     /// Light added up over frames, RGB floats; trails fade by decaying it.
-    private var acc: [Float]
-    private var out: [[UInt8]]
+    var acc: [Float]
+    var out: [[UInt8]]
     private var effect = 0
     private var switchedAt: Double?
     private var skips = 0
@@ -24,7 +24,7 @@ public final class Visualizer {
     private var left: Float = 0, right: Float = 0
     private var rng = SplitMix(seed: 0x5335)
 
-    private let sine: [Float] = (0..<4096).map { Float(sin(Double($0) / 4096 * 2 * .pi)) }
+    let sine: [Float] = (0..<4096).map { Float(sin(Double($0) / 4096 * 2 * .pi)) }
     /// A loop through navy, violet, magenta, amber, gold and teal.
     private let palette: [(Float, Float, Float)] = {
         let stops: [(Float, Float, Float)] = [(0.04, 0.05, 0.2), (0.36, 0.12, 0.66), (0.92, 0.16, 0.56),
@@ -264,103 +264,4 @@ public final class Visualizer {
     private func newStar(z: Float) -> Star {
         Star(x: (rng.unit() - 0.5) * 3.2, y: (rng.unit() - 0.5) * 1.6, z: z, warm: rng.unit() < 0.18)
     }
-
-    // MARK: Drawing
-
-    @inline(__always) private func sin4k(_ a: Float) -> Float { sine[Int(a) & 4095] }
-
-    private func smoothstep(_ x: Float) -> Float {
-        let c = max(0, min(1, (x - 0.35) / 0.3))
-        return c * c * (3 - 2 * c)
-    }
-
-    private func decay(_ f: Float) {
-        var f = f
-        let n = vDSP_Length(acc.count)
-        acc.withUnsafeMutableBufferPointer { p in vDSP_vsmul(p.baseAddress!, 1, &f, p.baseAddress!, 1, n) }
-    }
-
-    @inline(__always) private func add(_ x: Int, _ y: Int, _ r: Float, _ g: Float, _ b: Float) {
-        let i = (y * W + x) * 3
-        acc[i] += r
-        acc[i + 1] += g
-        acc[i + 2] += b
-    }
-
-    /// Writes straight to the output, for effects without trails.
-    @inline(__always) private func put(_ x: Int, _ y: Int, _ r: Float, _ g: Float, _ b: Float) {
-        let s = x / Pixels.width
-        let i = (y * Pixels.width + x - s * Pixels.width) * 4
-        out[s][i] = UInt8(min(255, r * 255))
-        out[s][i + 1] = UInt8(min(255, g * 255))
-        out[s][i + 2] = UInt8(min(255, b * 255))
-    }
-
-    /// A soft round blob of light.
-    private func splat(_ cx: Float, _ cy: Float, _ r: Float, _ c: (Float, Float, Float), _ intensity: Float) {
-        let reach = r * 2.4
-        let x0 = max(0, Int(cx - reach)), x1 = min(W - 1, Int(cx + reach))
-        let y0 = max(0, Int(cy - reach)), y1 = min(H - 1, Int(cy + reach))
-        guard x0 <= x1, y0 <= y1 else { return }
-        let inv = 1 / (r * r)
-        for y in y0...y1 {
-            let dy = Float(y) - cy
-            for x in x0...x1 {
-                let dx = Float(x) - cx
-                let d = (dx * dx + dy * dy) * inv
-                guard d < 5.8 else { continue }
-                let w = intensity / (1 + d * d * 2)
-                add(x, y, c.0 * w, c.1 * w, c.2 * w)
-            }
-        }
-    }
-
-    /// A line of light from (x0, y0) to (x1, y1), brighter at its head.
-    private func streak(_ x0: Float, _ y0: Float, _ x1: Float, _ y1: Float, _ c: (Float, Float, Float)) {
-        let steps = Int(max(abs(x1 - x0), abs(y1 - y0))) + 1
-        for s in 0...steps {
-            let f = Float(s) / Float(steps)
-            let x = Int(x0 + (x1 - x0) * f), y = Int(y0 + (y1 - y0) * f)
-            guard x >= 0, x < W, y >= 0, y < H else { continue }
-            let w = 0.25 + 0.75 * f
-            add(x, y, c.0 * w, c.1 * w, c.2 * w)
-        }
-    }
-
-    /// Light to pixels, rolling off softly instead of clipping.
-    private func tonemap(_ fade: Float) {
-        let half = Pixels.width
-        acc.withUnsafeBufferPointer { a in
-            for s in 0..<2 {
-                out[s].withUnsafeMutableBufferPointer { o in
-                    for y in 0..<H {
-                        var i = (y * W + s * half) * 3
-                        var j = y * half * 4
-                        for _ in 0..<half {
-                            for c in 0..<3 {
-                                let v = a[i + c] * fade
-                                o[j + c] = UInt8(min(255, v * 400 / (1 + v)))
-                            }
-                            i += 3
-                            j += 4
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// A small fast generator, seeded so a run looks the same each time.
-struct SplitMix {
-    var state: UInt64
-    init(seed: UInt64) { state = seed }
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var z = state
-        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-        return z ^ (z >> 31)
-    }
-    mutating func unit() -> Float { Float(next() >> 40) / Float(1 << 24) }
 }
