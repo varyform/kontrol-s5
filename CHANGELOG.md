@@ -27,10 +27,9 @@
 - The key is shown in djay's colour for it (mint 1, yellow 4, orange 5, red
   6, purple 9, indigo 10, cyan 12…), in every theme that uses colour; Spec,
   Matrix and Radio keep their own one-colour displays.
-- El Estepario, a theme after El Estepario Siberiano's drum videos: his
-  wood-slat studio wall, an info panel with a YouTube-red progress bar, the
-  pads as drums wrapped in their cue colours, and a tiny bearded drummer who
-  plays harder and faster the louder the deck is.
+- A drummer theme: a wood-slat studio wall, an info panel with a red
+  progress bar, the pads as drums wrapped in their cue colours, and a tiny
+  bearded drummer who plays harder and faster the louder the deck is.
 - The screens show whether each deck is playing again: they read djay's
   play/pause echo, as the PLAY buttons do, instead of an output djay only
   sends once at load. The screensaver uses it too. Install the Djay mapping
