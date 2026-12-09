@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The drummer theme is now called Drummer. If it was your screen theme, it
+  stays selected.
+- The app is published under the MIT licence, and the README says it isn't
+  affiliated with Native Instruments or Algoriddim.
+
 ## 0.4.0 — 2026-12-08
 
 - The key is shown in djay's colour for it (mint 1, yellow 4, orange 5, red

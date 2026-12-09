@@ -65,6 +65,7 @@ import UniformTypeIdentifiers
 
     @Test func themeIDsAreUnique() {
         #expect(Set(Theme.all.map(\.id)).count == Theme.all.count)
+        #expect(Theme.named("estepario") == .drummer, "a theme saved before the rename is kept")
         #expect(Theme.named("nope") == .graphite)
     }
 
@@ -97,7 +98,7 @@ import UniformTypeIdentifiers
         guard let dir = ProcessInfo.processInfo.environment["S5_THEME_PREVIEW"] else { return }
         let (_, st, side) = Self.sampleStates()[0]
         for f in 0..<40 {
-            let px = PageRenderer.render(Page(st, side), theme: .estepario, time: 2 + Double(f) / 20)
+            let px = PageRenderer.render(Page(st, side), theme: .drummer, time: 2 + Double(f) / 20)
             let shown = ScreenFrame.preview(ScreenFrame.rgb565(px, dither: true))
             try Self.writePNG(shown, to: URL(fileURLWithPath: dir).appendingPathComponent(String(format: "drummer-frame-%02d.png", f)))
         }

@@ -171,10 +171,10 @@ public struct Theme: Identifiable, Equatable, Sendable {
         }
     }
 
-    /// After El Estepario Siberiano's drum videos: his wood-slat studio wall,
-    /// drums for pads, and a tiny bearded drummer playing along.
-    public static let estepario = Theme(
-        id: "estepario", name: "El Estepario", layout: .drummer,
+    /// A drummer's studio: wood-slat wall, drums for pads, and a tiny bearded
+    /// drummer playing along.
+    public static let drummer = Theme(
+        id: "drummer", name: "Drummer", layout: .drummer,
         background: [RGB(190, 124, 64)], texture: .none, vignette: 0,
         panel: (RGB(24, 18, 14), RGB(12, 9, 7)), panelBorder: RGB(70, 52, 38),
         activePanel: (RGB(80, 20, 24), RGB(50, 12, 14)), radius: 10,
@@ -183,10 +183,14 @@ public struct Theme: Identifiable, Equatable, Sendable {
         padStyle: .bevel, meter: .bar, font: .standard, textShadow: true, dither: true)
 
     public static let all: [Theme] = [.classic, .graphite, .carbon, .midnight, .studio, .arcade, .orbit, .radio, .spec,
-                                      .commander, .matrix, .estepario]
+                                      .commander, .matrix, .drummer]
+
+    /// Ids themes were saved under before they were renamed.
+    static let renamed = ["estepario": "drummer"]
 
     public static func named(_ id: String?) -> Theme {
-        all.first { $0.id == id } ?? .graphite
+        let id = id.map { renamed[$0] ?? $0 }
+        return all.first { $0.id == id } ?? .graphite
     }
 }
 

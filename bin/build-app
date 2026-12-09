@@ -35,7 +35,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSAudioCaptureUsageDescription</key><string>The AUX visualizer on the S5's screens follows the music playing on this Mac.</string>
-  <key>NSHumanReadableCopyright</key><string>Oleh Khomei</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Oleh Khomei. MIT licence.</string>
 </dict>
 </plist>
 EOF

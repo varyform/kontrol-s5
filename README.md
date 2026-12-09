@@ -33,7 +33,7 @@ what djay sends back.
 
 The menu shows whether the S5, its screens and the MIDI port are working,
 and picks the screens' theme: Classic, Graphite, Carbon, Midnight, Studio,
-Arcade, Orbit, Radio, Spec, Commander, Matrix or El Estepario. Orbit has its own layout: the deck as a platter with
+Arcade, Orbit, Radio, Spec, Commander, Matrix or Drummer. Orbit has its own layout: the deck as a platter with
 the track's progress round its rim and the level inside, tempo on a
 pitch-fader scale. Radio is an old radio-cassette: a backlit VU meter for the
 level, a tuning dial for tempo and track position, lamps for play and sync,
@@ -43,11 +43,11 @@ level, and off-white keycaps tinted by their cue. Commander is a DOS file
 manager in the style of Norton Commander, Volkov Commander and Far Manager:
 the pad modes as its menu bar, the pads listed as files, and the S5's screen
 buttons as the function-key bar. Matrix is green code falling down a black
-screen, with the deck as a terminal readout; it's the one theme that keeps
-redrawing the screens (15 times a second), like the visualizer. El Estepario
-is after the drummer's videos: his wood-slat studio wall, the pads as drums
-wrapped in their cue colours, and a tiny bearded drummer who plays as hard
-and as fast as the deck is loud (redrawn 20 times a second).
+screen, with the deck as a terminal readout. Drummer is a drummer's studio:
+a wood-slat wall, the pads as drums wrapped in their cue colours, and a tiny
+bearded drummer who plays as hard and as fast as the deck is loud. Matrix
+and Drummer are animated, so they keep redrawing the screens (15 and 20
+times a second), like the visualizer.
 
 Every layout shows the deck's FX: whether its FX section is on and which of
 effect slots 1–3 are enabled. djay doesn't tell controllers which effect is
@@ -78,9 +78,9 @@ paused in PHRASES mode:
 |---|---|
 | ![Spec](docs/screens/theme-spec.png) | ![Commander](docs/screens/theme-commander.png) |
 
-| Matrix | El Estepario |
+| Matrix | Drummer |
 |---|---|
-| ![Matrix](docs/screens/theme-matrix.png) | ![El Estepario](docs/screens/theme-estepario.png) |
+| ![Matrix](docs/screens/theme-matrix.png) | ![Drummer](docs/screens/theme-drummer.png) |
 
 The AUX visualizer and the screensaver use both screens as one picture:
 
@@ -206,3 +206,12 @@ screens joined side by side.
   it uses no Encdr code.
 - [S4MK3-HID-MIDI-BRIDGE](https://github.com/jtoronto/S4MK3-HID-MIDI-BRIDGE)
   showed the approach and the djay outputs for the S4 MK3.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
+
+Kontrol S5 Bridge is an independent project, not affiliated with, endorsed
+by or supported by Native Instruments or Algoriddim. Traktor and Kontrol are
+trademarks of Native Instruments; djay is a trademark of Algoriddim. The
+names are used only to say what the app works with.
