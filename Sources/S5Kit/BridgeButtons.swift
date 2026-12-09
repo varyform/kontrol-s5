@@ -131,6 +131,8 @@ extension Bridge {
             press(name, pressed, Address(Catalog.deckChannel(d), .note, Catalog.Note.stemEQ))
         } else if name == "tempo_push" {
             press(name, pressed, Address(Catalog.shiftChannel(state.deck(state.focus)), .note, Catalog.Note.resetSpeed))
+        } else if name == "mixer_snap" {
+            if pressed { toggleSlip() }
         } else if name == "mixer_quantize" {
             press(name, pressed, Address(Catalog.mixerChannel, .note, Catalog.Mixer.quantize))
         } else {
@@ -140,6 +142,20 @@ extension Bridge {
 
     /// Djay's filter is always live (centre is off), so FILTER ON sends the
     /// centre when off and the knob when on.
+    /// SNAP switches djay's slip (FLUX) mode for the two decks the S5 is on:
+    /// on for both unless both already have it, then off for both. It
+    /// presses their FLUX buttons' addresses, so it needs no mapping of its own.
+    func toggleSlip() {
+        let decks = Side.allCases.map { state.deck($0) }
+        let on = !decks.allSatisfy { state.isOn(Self.slipAddress($0)) }
+        for d in decks where state.isOn(Self.slipAddress(d)) != on {
+            send(Self.slipAddress(d), 127)
+            send(Self.slipAddress(d), 0)
+        }
+    }
+
+    static func slipAddress(_ deck: Int) -> Address { Address(Catalog.deckChannel(deck), .note, Catalog.Note.flux) }
+
     func sendFilter(_ deck: Int) {
         let i = deck - 1
         let v = state.filterOn[i] ? state.filterKnob[i] : 0.5

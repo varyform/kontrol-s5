@@ -152,9 +152,9 @@ final class Recorder: MIDISink {
         // Sorted by name: index 0 is "crossfader" (unassigned slots use the same order).
         let midi = Recorder()
         let b = Bridge(midi: midi)
-        b.handle(.button("mixer_snap", pressed: true))
+        b.handle(.button("left_browse_touch", pressed: true))
         let sorted = S5Layout.inputNames.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
-        #expect(midi.sent.first?.bytes == [0x9F, UInt8(sorted.firstIndex(of: "mixer_snap")!), 127])
+        #expect(midi.sent.first?.bytes == [0x9F, UInt8(sorted.firstIndex(of: "left_browse_touch")!), 127])
     }
 }
 
@@ -209,6 +209,21 @@ final class Recorder: MIDISink {
         #expect(Catalog.keyColor("1A") == RGB(107, 226, 166))
         #expect(Catalog.keyColor("--") == nil && Catalog.keyColor("13A") == nil)
         #expect(Set((1...12).compactMap { Catalog.keyColor("\($0)A").map { "\($0.r),\($0.g),\($0.b)" } }).count == 12)
+    }
+
+    @Test func snapTogglesSlipOnBothDecks() {
+        let midi = Recorder()
+        let b = Bridge(midi: midi)
+        // Deck B already slipping: SNAP turns on A only.
+        b.feedback(MIDIMessage(Bridge.slipAddress(2), 127))
+        b.handle(.button("mixer_snap", pressed: true))
+        b.handle(.button("mixer_snap", pressed: false))
+        #expect(midi.sent.map(\.bytes) == [[0x90, 4, 127], [0x80, 4, 0]])
+        // Both on: SNAP turns both off.
+        b.feedback(MIDIMessage(Bridge.slipAddress(1), 127))
+        midi.sent = []
+        b.handle(.button("mixer_snap", pressed: true))
+        #expect(midi.sent.map(\.bytes) == [[0x90, 4, 127], [0x80, 4, 0], [0x91, 4, 127], [0x81, 4, 0]])
     }
 
     @Test func fxKnobsShowPerDeck() {

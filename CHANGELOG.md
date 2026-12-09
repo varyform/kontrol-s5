@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- SNAP toggles FLUX (djay's slip mode) on the two decks the S5 is on at
+  once, and lights while both have it.
 - The screens show where the S5's FX knobs put each effect's parameter, as
   a bar under its slot (Spec and Radio: under its light; Commander: a
   Params row), and the dry/wet as a percentage where a theme has room.

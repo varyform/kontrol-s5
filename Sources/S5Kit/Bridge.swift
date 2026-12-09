@@ -47,7 +47,7 @@ public final class Bridge {
 
     // MARK: Sending
 
-    private func send(_ a: Address, _ value: UInt8) {
+    func send(_ a: Address, _ value: UInt8) {
         midi.send(MIDIMessage(a, value))
     }
 

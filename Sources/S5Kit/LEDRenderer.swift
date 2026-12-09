@@ -126,7 +126,8 @@ public enum LEDRenderer {
             for k in 0..<(level * 11 + 63) / 127 { b[base + k] = k >= 9 ? on : 60 }
         }
         set("quantize", lit(st.isOn(Address(Catalog.mixerChannel, .note, Catalog.Mixer.quantize))))
-        set("snap", dim)
+        // SNAP is slip (FLUX) mode: lit while both decks the S5 is on have it.
+        set("snap", lit(Side.allCases.allSatisfy { st.isOn(Bridge.slipAddress(st.deck($0))) }))
         set("aux", lit(st.visualizer))
     }
 }

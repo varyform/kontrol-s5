@@ -147,6 +147,9 @@ Mixer:
 - **CUE** buttons control headphone cue.
 - **◀ / ▶ under each gain**: that deck's FX on/off / Neural Mix EQ mode.
 - **QUANTIZE** toggles djay's quantize.
+- **SNAP** toggles FLUX (djay's slip mode) on the two decks the S5 is on at
+  once, lit while both have it: scratches, loops and cues play over the
+  track, which carries on underneath and picks up where it would have been.
 - **AUX** turns both screens into a visualizer: comets, plasma, waves, a star
   warp and a spectrogram that flow from one screen to the other. It listens
   to what the Mac plays (macOS 14.2+; it asks once for permission to record
@@ -162,8 +165,8 @@ Mixer:
   curves trailing echoes, across both screens). Play a deck or touch any
   control to wake them; that control still does its job.
 
-Unassigned controls (SNAP) send on MIDI
-channel 16, so they can be MIDI-learned in djay.
+Unassigned controls send on MIDI channel 16, so they can be MIDI-learned in
+djay.
 
 ## Development
 
