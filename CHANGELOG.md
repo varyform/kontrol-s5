@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Orbit: the loop size and the LOOP and FX labels sit centred in their chips.
+- Pad labels sit centred on the pads in the tile themes and Orbit; they were
+  a little high, long ones like PHRASE 1 more so.
 - SNAP toggles FLUX (djay's slip mode) on the two decks the S5 is on at
   once, and lights while both have it.
 - The screens show where the S5's FX knobs put each effect's parameter, as

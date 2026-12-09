@@ -76,11 +76,12 @@ extension PageRenderer {
         // Loop and FX as two chips.
         let chipW = (x1 - x0 - 8) / 2
         c.panel(Int(x0), 128, Int(chipW), 40, active: p.looping)
-        c.text("LOOP", x0 + 12, 143, 11, p.looping ? t.text : t.muted, weight: .semibold)
-        c.text(p.loopSize ?? "--", x0 + chipW - 12, 136, 22, p.looping ? t.text : t.positive, .right, weight: .semibold)
+        // Capitals centred on the chip (rows 128-168).
+        c.text("LOOP", x0 + 12, 144, 11, p.looping ? t.text : t.muted, weight: .semibold)
+        c.text(p.loopSize ?? "--", x0 + chipW - 12, 140, 22, p.looping ? t.text : t.positive, .right, weight: .semibold)
         let fxLeft = x0 + chipW + 8
         c.panel(Int(fxLeft), 128, Int(chipW), 40, active: false)
-        c.text("FX", fxLeft + 12, 143, 11, p.fx ? t.text : t.muted, weight: .semibold)
+        c.text("FX", fxLeft + 12, 144, 11, p.fx ? t.text : t.muted, weight: .semibold)
         c.fxSlots(CGRect(x: fxLeft + chipW - 12 - 80, y: 136, width: 80, height: 24), p, on: t.positive, radius: 6)
 
         drawPads(p, c)

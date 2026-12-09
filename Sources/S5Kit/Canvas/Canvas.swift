@@ -101,7 +101,9 @@ struct Canvas {
         let bright = Int(c.r) + Int(c.g) + Int(c.b) > 400
         let dark = pad.on && bright
         let label = self.label(pad, 18, Double(w) - 10, weight: .semibold)
-        text(label, Double(x) + Double(w) / 2, Double(y) + 12, fit(label, 18, Double(w) - 10),
+        let size = fit(label, 18, Double(w) - 10)
+        // Capitals centred on the pad whatever size the label fits at.
+        text(label, Double(x) + Double(w) / 2, Double(y) + Double(h) / 2 - size * 0.37, size,
              dark ? Palette.background : theme.text, .center, weight: .semibold, shadow: !dark)
     }
 
