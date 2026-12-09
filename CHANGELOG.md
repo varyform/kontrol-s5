@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — 2026-12-09
 
 - A window (**Open Kontrol S5 Bridge…** in the menu, or open the app again)
   in macOS's glass style, with three tabs in its toolbar and a bar showing
