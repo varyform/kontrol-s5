@@ -10,16 +10,16 @@ struct PartView: View {
 
     private var live: Bool { model.isLive(part) }
     private var lit: Bool { live || model.isLit(part.name) }
-    private var focused: Bool { model.hovered == part.id || model.selected == part.id }
+    /// How much to lighten the control: a little under the pointer, more
+    /// while its editor is open.
+    private var highlight: Double {
+        model.selected == part.id ? 0.18 : model.hovered == part.id ? 0.1 : 0
+    }
 
     var body: some View {
         control
             .frame(width: part.size.width, height: part.size.height)
-            .overlay {
-                RoundedRectangle(cornerRadius: round ? part.size.width / 2 : 5)
-                    .strokeBorder(Color.white.opacity(focused ? 0.9 : 0), lineWidth: 1.5)
-                    .padding(-3)
-            }
+            .brightness(highlight)
             .overlay(alignment: .topTrailing) {
                 if model.isEdited(part) {
                     Circle().fill(Color.yellow).frame(width: 6, height: 6).offset(x: 4, y: -4)
@@ -57,13 +57,6 @@ struct PartView: View {
             Button("Reset All of These") {
                 model.change("Reset Control") { m in for e in edits { m.actions[e.slot.id] = nil } }
             }
-        }
-    }
-
-    private var round: Bool {
-        switch part.kind {
-        case .knob, .filterKnob, .encoder, .tempo: true
-        default: false
         }
     }
 

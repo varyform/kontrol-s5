@@ -7,6 +7,8 @@
   their effect is on and the screens show them as FX PADS. djay's HOLD
   switch decides whether they latch; the screens add HOLD while it's on,
   also when switched in djay. Reinstall the djay mapping to use them.
+- The mapping editor lightens the control under the pointer, and the one
+  being edited, instead of drawing a ring round it.
 
 ## 0.6.0 — 2026-12-09
 
