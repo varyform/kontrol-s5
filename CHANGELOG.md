@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- A window (**Open Kontrol S5 Bridge…** in the menu, or open the app again)
+  in macOS's glass style, with three tabs in its toolbar and a bar showing
+  the S5, its screens, the MIDI port, djay and whether djay has the mapping:
+  - Themes: every theme drawn sharp at the Mac's resolution, the one in use
+    and the one under the pointer following the S5's deck live; click one
+    to use it. Brightness is there too.
+  - Visualizer: the visualizer's effects and the screensaver's modes playing
+    under the pointer. Choose which take turns, how often the visualizer
+    changes effect (or only with Shift+AUX), and when the screensaver
+    starts (or never).
+  - Mapping: the mapping editor, which was its own window, its buttons in
+    the toolbar.
+- On macOS 26 and later the app draws in the system's current style (Liquid
+  Glass): it's now built as an app for the current macOS, not for macOS 14.
 - Shift+REMIX pads play djay's Instant FX pads (Landing, Echo Out, Reverb
   Out, Gate…). While Shift is held in sampler mode, the pads light while
   their effect is on and the screens show them as FX PADS. djay's HOLD

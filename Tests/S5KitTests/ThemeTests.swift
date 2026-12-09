@@ -6,44 +6,8 @@ import UniformTypeIdentifiers
 @testable import S5Kit
 
 @Suite struct ThemeTests {
-    /// Deck A playing with hotcues; deck B paused in SECTIONS mode.
     static func sampleStates() -> [(String, BridgeState, Side)] {
-        var a = BridgeState()
-        for (n, token) in [(0, 1), (1, 2), (2, 5), (4, 3), (5, 8)] {
-            a.feedback[Address(0, .note, Catalog.Note.hotcue + UInt8(n))] = UInt8(token)
-        }
-        a.feedback[Address(0, .cc, Catalog.Info.key)] = 10  // 8A
-        a.feedback[Address(0, .cc, Catalog.Info.tempo)] = 72
-        a.feedback[Address(6, .cc, Catalog.Info.tempoRange)] = 10
-        a.feedback[Address(0, .note, Catalog.Note.play)] = 127
-        a.feedback[Address(6, .note, Catalog.Info.loaded)] = 127
-        a.feedback[Address(6, .cc, Catalog.Info.meter)] = 104
-        a.feedback[Address(0, .cc, Catalog.Info.loop + 7)] = 127  // 4 beats
-        a.feedback[Address(0, .note, Catalog.Note.fxActive)] = 127
-        a.feedback[Address(0, .note, Catalog.Note.fxEnable)] = 127
-        a.feedback[Address(0, .note, Catalog.Note.fxEnable + 2)] = 127
-        // Where the S5's FX knobs were last turned.
-        a.feedback[Address(0, .cc, Catalog.CC.fxWetDry)] = 81
-        for (k, v) in [(0, 30), (1, 127), (2, 96)] { a.feedback[Address(0, .cc, Catalog.CC.fxParameter + UInt8(k))] = UInt8(v) }
-        a.feedback[Address(0, .note, Catalog.Note.loopPush)] = 127
-        a.feedback[Address(0, .note, Catalog.Note.sync)] = 127
-        a.feedback[Address(0, .note, Catalog.Note.stemEQ)] = 127  // Neural Mix
-        a.feedback[Address(0, .cc, Catalog.Info.progress)] = 47
-
-        var b = BridgeState()
-        b.padMode[1] = .sections
-        for (n, token) in [(0, 3), (1, 3), (2, 2), (3, 8), (4, 7), (5, 8), (6, 3)] {
-            b.feedback[Address(1, .note, Catalog.Note.section + UInt8(n))] = UInt8(token)
-        }
-        b.feedback[Address(1, .cc, Catalog.Info.key)] = 61  // 7A
-        b.feedback[Address(1, .cc, Catalog.Info.tempo)] = 60
-        b.feedback[Address(6, .cc, Catalog.Info.tempoRange)] = 10
-        b.feedback[Address(6, .note, Catalog.Info.loaded + 1)] = 127
-        b.feedback[Address(6, .cc, Catalog.Info.meter + 1)] = 40
-        b.feedback[Address(1, .note, Catalog.Note.fxEnable + 1)] = 127  // FX section off
-        b.feedback[Address(9, .note, Catalog.Note.sync)] = 127  // master
-        b.feedback[Address(1, .cc, Catalog.Info.progress)] = 88
-        return [("hotcues", a, .left), ("sections", b, .right)]
+        SampleDecks.states().map { ($0.name, $0.state, $0.side) }
     }
 
     @Test func everyThemeRendersAndIsStable() {
@@ -53,6 +17,30 @@ import UniformTypeIdentifiers
                 let b = PageRenderer.render(Page(st, side), theme: theme)
                 #expect(a == b, "\(theme.name) must render the same frame twice")
                 #expect(ScreenFrame.rgb565(a, dither: theme.dither) == ScreenFrame.rgb565(b, dither: theme.dither))
+            }
+        }
+    }
+
+    /// The window's previews draw what the screens do, only sharper.
+    @Test func previewsMatchTheScreens() throws {
+        for theme in Theme.all {
+            let (_, st, side) = Self.sampleStates()[0]
+            let page = Page(st, side)
+            let image = try #require(PageRenderer.image(page, theme: theme, time: 1, scale: 1))
+            var px = [UInt8](repeating: 0, count: Pixels.width * Pixels.height * 4)
+            px.withUnsafeMutableBytes { buf in
+                let ctx = CGContext(data: buf.baseAddress, width: Pixels.width, height: Pixels.height, bitsPerComponent: 8,
+                                    bytesPerRow: Pixels.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+                ctx.draw(image, in: CGRect(x: 0, y: 0, width: Pixels.width, height: Pixels.height))
+            }
+            #expect(Pixels(rgba: px) == PageRenderer.render(page, theme: theme, time: 1), "\(theme.name)")
+            if let dir = ProcessInfo.processInfo.environment["S5_THEME_PREVIEW"],
+               let big = PageRenderer.image(page, theme: theme, time: 1, scale: 2) {
+                let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: dir).appendingPathComponent("\(theme.id)@2x.png") as CFURL,
+                                                           UTType.png.identifier as CFString, 1, nil)!
+                CGImageDestinationAddImage(dest, big, nil)
+                CGImageDestinationFinalize(dest)
             }
         }
     }

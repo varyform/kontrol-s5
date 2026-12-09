@@ -17,6 +17,7 @@ public final class Screensaver {
         Mode(name: "Mystify", polys: 2...2, verts: 4, trail: 7, gap: 5, curve: false),
         Mode(name: "Beziers", polys: 1...2, verts: 6, trail: 12, gap: 3, curve: true),
     ]
+    public static var modeNames: [String] { modes.map(\.name) }
     /// Fixed simulation step, so echoes stay evenly spaced at any frame rate.
     static let step = 1.0 / 60
     static let hueRate = 0.035

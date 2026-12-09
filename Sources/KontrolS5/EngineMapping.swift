@@ -12,7 +12,7 @@ struct LiveS5: Equatable {
 }
 
 extension Engine {
-    static let djayURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.algoriddim.djay-iphone-free")
+    static let djayURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: djayBundleID)
 
     static func supportFolder() throws -> URL {
         let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,

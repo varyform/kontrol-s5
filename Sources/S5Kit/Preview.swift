@@ -1,0 +1,110 @@
+import CoreGraphics
+import Foundation
+
+/// What the app's window shows of the screens: full colour at the Mac's
+/// resolution, rather than the S5's 16-bit, dithered frames.
+extension PageRenderer {
+    /// A page drawn `scale` times the screen's size: shapes and text sharp on
+    /// a Retina display. Per-pixel backgrounds (grain, scanlines, the Matrix
+    /// rain) are scaled up pixel for pixel, as the S5 shows them.
+    public static func image(_ p: Page, theme: Theme, time: Double = 0, scale: Int = 2) -> CGImage? {
+        let w = Pixels.width * scale, h = Pixels.height * scale
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let painter = theme.layout == .matrix ? nil : Backgrounds.painter(theme)
+        if painter == nil {
+            let px = theme.layout == .matrix ? MatrixRain.pixels(deck: p.deck, time: time, dimAbove: 170)
+                : Backgrounds.shared.pixels(for: theme)
+            if let bg = Pixels(rgba: px).cgImage {
+                ctx.interpolationQuality = .none
+                ctx.draw(bg, in: CGRect(x: 0, y: 0, width: w, height: h))
+                ctx.interpolationQuality = .default
+            }
+        }
+        ctx.translateBy(x: 0, y: CGFloat(h))
+        ctx.scaleBy(x: CGFloat(scale), y: -CGFloat(scale))
+        if let painter {
+            // As on the screens, painted backgrounds start from white.
+            ctx.setFillColor(CGColor(gray: 1, alpha: 1))
+            ctx.fill(CGRect(x: 0, y: 0, width: Pixels.width, height: Pixels.height))
+            ctx.saveGState()
+            painter(Canvas(ctx: ctx, theme: theme))
+            ctx.restoreGState()
+        }
+        draw(p, Canvas(ctx: ctx, theme: theme, time: time))
+        return ctx.makeImage()
+    }
+}
+
+extension Pixels {
+    /// The screen's picture as an image, for showing on the Mac.
+    public var cgImage: CGImage? {
+        guard let provider = CGDataProvider(data: Data(rgba) as CFData) else { return nil }
+        return CGImage(width: Self.width, height: Self.height, bitsPerComponent: 8, bitsPerPixel: 32,
+                       bytesPerRow: Self.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                       provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    }
+}
+
+/// Decks to show the themes with when the S5 isn't playing anything.
+public enum SampleDecks {
+    /// Deck A playing with hotcues; deck B paused in SECTIONS mode.
+    public static func states() -> [(name: String, state: BridgeState, side: Side)] {
+        var a = BridgeState()
+        for (n, token) in [(0, 1), (1, 2), (2, 5), (4, 3), (5, 8)] {
+            a.feedback[Address(0, .note, Catalog.Note.hotcue + UInt8(n))] = UInt8(token)
+        }
+        a.feedback[Address(0, .cc, Catalog.Info.key)] = 10  // 8A
+        a.feedback[Address(0, .cc, Catalog.Info.tempo)] = 72
+        a.feedback[Address(6, .cc, Catalog.Info.tempoRange)] = 10
+        a.feedback[Address(0, .note, Catalog.Note.play)] = 127
+        a.feedback[Address(6, .note, Catalog.Info.loaded)] = 127
+        a.feedback[Address(6, .cc, Catalog.Info.meter)] = 104
+        a.feedback[Address(0, .cc, Catalog.Info.loop + 7)] = 127  // 4 beats
+        a.feedback[Address(0, .note, Catalog.Note.fxActive)] = 127
+        a.feedback[Address(0, .note, Catalog.Note.fxEnable)] = 127
+        a.feedback[Address(0, .note, Catalog.Note.fxEnable + 2)] = 127
+        // Where the S5's FX knobs were last turned.
+        a.feedback[Address(0, .cc, Catalog.CC.fxWetDry)] = 81
+        for (k, v) in [(0, 30), (1, 127), (2, 96)] { a.feedback[Address(0, .cc, Catalog.CC.fxParameter + UInt8(k))] = UInt8(v) }
+        a.feedback[Address(0, .note, Catalog.Note.loopPush)] = 127
+        a.feedback[Address(0, .note, Catalog.Note.sync)] = 127
+        a.feedback[Address(0, .note, Catalog.Note.stemEQ)] = 127  // Neural Mix
+        a.feedback[Address(0, .cc, Catalog.Info.progress)] = 47
+
+        var b = BridgeState()
+        b.padMode[1] = .sections
+        for (n, token) in [(0, 3), (1, 3), (2, 2), (3, 8), (4, 7), (5, 8), (6, 3)] {
+            b.feedback[Address(1, .note, Catalog.Note.section + UInt8(n))] = UInt8(token)
+        }
+        b.feedback[Address(1, .cc, Catalog.Info.key)] = 61  // 7A
+        b.feedback[Address(1, .cc, Catalog.Info.tempo)] = 60
+        b.feedback[Address(6, .cc, Catalog.Info.tempoRange)] = 10
+        b.feedback[Address(6, .note, Catalog.Info.loaded + 1)] = 127
+        b.feedback[Address(6, .cc, Catalog.Info.meter + 1)] = 40
+        b.feedback[Address(1, .note, Catalog.Note.fxEnable + 1)] = 127  // FX section off
+        b.feedback[Address(9, .note, Catalog.Note.sync)] = 127  // master
+        b.feedback[Address(1, .cc, Catalog.Info.progress)] = 88
+        return [("hotcues", a, .left), ("sections", b, .right)]
+    }
+
+    /// Made-up music for previews of the visualizer: a kick at 124 BPM, a
+    /// moving spectrum and a waveform.
+    public static func audio(time t: Double) -> AudioFeatures {
+        let beatPhase = (t * 124 / 60).truncatingRemainder(dividingBy: 1)
+        let beat = Float(max(0, 1 - beatPhase * 2.2))
+        let level = Float(0.45 + 0.25 * sin(t * 0.7)) + beat * 0.3
+        let bands = (0..<AudioAnalyzer.bandCount).map { i -> Float in
+            let f = Double(i) / Double(AudioAnalyzer.bandCount)
+            let v = 0.55 * (1 - f) + 0.25 * sin(t * 2.3 + f * 9) + 0.2 * Double(beat) * (1 - f) * 2
+            return Float(max(0, min(1, v)))
+        }
+        let wave = (0..<960).map { i -> Float in
+            let x = Double(i) / 960
+            return Float(sin(x * 2 * .pi * 6 + t * 9) * 0.5 + sin(x * 2 * .pi * 17 - t * 5) * 0.2) * (0.4 + beat)
+        }
+        return AudioFeatures(left: min(1, level), right: min(1, level * 0.92 + 0.04), bands: bands, beat: beat, wave: wave)
+    }
+}

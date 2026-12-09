@@ -18,6 +18,10 @@ public final class Visualizer {
     var acc: [Float]
     var out: [[UInt8]]
     private var effect = 0
+    /// The effects it changes between, as indices into `effects`; all by default.
+    public var rotation = Array(Visualizer.effects.indices)
+    /// Seconds before it changes effect by itself; nil: only when asked.
+    public var duration: Double? = Visualizer.effectDuration
     private var switchedAt: Double?
     private var skips = 0
     private var lastTime: Double?
@@ -67,10 +71,15 @@ public final class Visualizer {
         lastTime = time
         let full = !audio.bands.isEmpty
         if switchedAt == nil { start(effect, at: time) }
-        if skips != self.skips || time - switchedAt! > Self.effectDuration || (!full && Self.needsAudio.contains(effect)) {
+        let due = duration.map { time - switchedAt! > $0 } ?? false
+        let deaf = !full && Self.needsAudio.contains(effect)
+        if skips != self.skips || due || deaf {
             self.skips = skips
-            let choices = Self.effects.indices.filter { $0 != effect && (full || !Self.needsAudio.contains($0)) }
-            start(choices[Int(rng.next() % UInt64(choices.count))], at: time)
+            func playable(_ e: Int) -> Bool { e != effect && (full || !Self.needsAudio.contains(e)) }
+            var choices = rotation.filter(playable)
+            // Nothing else in the rotation can play without audio: any effect that can.
+            if choices.isEmpty, deaf { choices = Self.effects.indices.filter(playable) }
+            if !choices.isEmpty { start(choices[Int(rng.next() % UInt64(choices.count))], at: time) }
         }
         // Quick to rise, slow to fall, like a VU meter.
         left += (audio.left - left) * (audio.left > left ? 0.6 : min(1, dt * 2.5))

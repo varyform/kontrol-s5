@@ -43,7 +43,7 @@ public enum PageRenderer {
         return Pixels(rgba: px)
     }
 
-    private static func draw(_ p: Page, _ c: Canvas) {
+    static func draw(_ p: Page, _ c: Canvas) {
         if let skin = c.theme.skin {
             switch skin {
             case .departures: return drawDepartures(p, c)

@@ -1,0 +1,76 @@
+#!/bin/bash
+# Screenshots of the app's window for the README (docs/screens/app-*.webp):
+# the Themes and Visualizer tabs, and the Mapping tab without and with Shift.
+# Runs the built app (mise run app first) in a 1180×800 window with Graphite,
+# parks the pointer in the screen's corner while capturing, then puts the
+# settings and the pointer back. The terminal needs Screen Recording
+# permission; needs cwebp and img2webp (libwebp).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+APP="dist/Kontrol S5 Bridge.app"
+DOMAIN=info.varyform.kontrols5
+tmp=$(mktemp -d)
+
+cat > "$tmp/tool.swift" <<'EOF'
+import CoreGraphics
+let args = CommandLine.arguments
+let screen = CGDisplayBounds(CGMainDisplayID())
+switch args[1] {
+case "window":  // the app window's number
+    let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+    for w in list where w[kCGWindowOwnerName as String] as? String == "Kontrol S5 Bridge"
+        && w[kCGWindowLayer as String] as? Int == 0 {
+        print(w[kCGWindowNumber as String]!)
+    }
+case "frame":  // a saved window frame: the window, then the screen
+    print("150 80 1180 800 0 0 \(Int(screen.width)) \(Int(screen.height)) ")
+case "pointer":
+    let p = CGEvent(source: nil)!.location
+    print(Int(p.x), Int(p.y))
+default:  // move x y
+    CGWarpMouseCursorPosition(CGPoint(x: Double(args[2])!, y: Double(args[3])!))
+}
+EOF
+swiftc -O "$tmp/tool.swift" -o "$tmp/tool"
+tool() { "$tmp/tool" "$@"; }
+
+quit() {
+  osascript -e 'quit app "Kontrol S5 Bridge"' >/dev/null 2>&1 || true
+  while pgrep -x KontrolS5 >/dev/null; do sleep 0.2; done
+}
+
+defaults export "$DOMAIN" "$tmp/defaults.plist"
+read -r px py <<<"$(tool pointer)"
+restore() {
+  quit
+  defaults import "$DOMAIN" "$tmp/defaults.plist"
+  tool move "$px" "$py"
+  open "$APP"
+  rm -rf "$tmp"
+}
+trap restore EXIT
+
+# shot <tab> <file.png> [shift]
+shot() {
+  quit
+  defaults write "$DOMAIN" "NSWindow Frame main" "$(tool frame)"
+  defaults write "$DOMAIN" windowTab "$1"
+  defaults write "$DOMAIN" screenTheme graphite
+  open "$APP" --args -editorShift "$([[ -n "${3:-}" ]] && echo YES || echo NO)"
+  sleep 2
+  open "$APP"  # opening it again shows the window
+  read -r w h <<<"$(tool frame | awk '{print $7, $8}')"
+  tool move $((w - 4)) $((h - 4))
+  sleep 6  # previews draw off the main thread
+  screencapture -o -x -l "$(tool window | head -1)" "$2"
+}
+
+shot themes "$tmp/themes.png"
+shot visuals "$tmp/visuals.png"
+shot mapping "$tmp/mapping.png"
+shot mapping "$tmp/mapping-shift.png" shift
+
+cwebp -quiet -q 88 "$tmp/themes.png" -o docs/screens/app-themes.webp
+cwebp -quiet -q 88 "$tmp/visuals.png" -o docs/screens/app-visualizer.webp
+img2webp -loop 0 -lossy -q 88 -d 1800 "$tmp/mapping.png" "$tmp/mapping-shift.png" -o docs/screens/app-mapping.webp
+ls -l docs/screens/app-*.webp

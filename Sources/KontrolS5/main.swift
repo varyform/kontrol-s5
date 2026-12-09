@@ -2,8 +2,7 @@ import Foundation
 import S5Kit
 
 // `KontrolS5 mapping <file>` writes the Djay mapping; `KontrolS5 monitor`
-// prints the S5's controls as they change (quit the app first);
-// `KontrolS5 editor-picture <file.png> [shift]` draws the mapping editor's S5.
+// prints the S5's controls as they change (quit the app first).
 // With no arguments it runs as the menu bar app.
 let arguments = Array(CommandLine.arguments.dropFirst())
 switch arguments.first {
@@ -21,12 +20,6 @@ case "mapping":
     }
 case "monitor":
     Monitor.run()
-case "editor-picture":
-    guard arguments.count >= 2 else {
-        print("usage: KontrolS5 editor-picture <file.png> [shift]")
-        exit(2)
-    }
-    MainActor.assumeIsolated { MappingWindow.writePicture(to: URL(fileURLWithPath: arguments[1]), shift: arguments.count > 2) }
 default:
     KontrolS5App.main()
 }

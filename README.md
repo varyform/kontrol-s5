@@ -31,15 +31,30 @@ what djay sends back.
    *Kontrol S5 Bridge* MIDI device.
 4. Optionally turn on **Open at Login**.
 
-**Edit Mapping…** in the menu opens the mapping editor (see
-[Mapping editor](#mapping-editor)).
+**Open Kontrol S5 Bridge…** in the menu (⌘,), or opening the app again,
+opens its window (pictures under [Screens](#screens)). Its toolbar has
+three tabs (⌘1–⌘3), and a bar along its foot shows whether the S5, its
+screens, the MIDI port and djay are working and whether djay has the
+mapping:
 
-The menu shows whether the S5, its screens and the MIDI port are working,
-and picks the screens' theme: Classic, Graphite, Carbon, Midnight, Studio,
-Arcade, Orbit, Radio, Spec, Commander, Matrix, Drummer, Departures, Receipt,
-Transit, Poster, Notebook or Cassette. Orbit has its own layout: the deck as a platter with
-the track's progress round its rim and the level inside, tempo on a
-pitch-fader scale. Radio is an old radio-cassette: a backlit VU meter for the
+- **Themes**: every theme as a screen, drawn sharp at the Mac's resolution;
+  click one to use it. The one in use and the one under the pointer show
+  the S5's deck live, staying on one side until it stops and the other
+  plays. Also the screens' and LEDs' brightness.
+- **Visualizer**: the AUX visualizer's effects and the screensaver's modes,
+  playing under the pointer. Untick the ones you don't want, choose how
+  often the visualizer changes effect and when the screensaver starts (or
+  never).
+- **Mapping**: the mapping editor (see [Mapping editor](#mapping-editor)),
+  its buttons in the toolbar; **Edit Mapping…** in the menu opens it
+  directly.
+
+The menu also shows the connections and picks the screens' theme: Classic,
+Graphite, Carbon, Midnight, Studio, Arcade, Orbit, Radio, Spec, Commander,
+Matrix, Drummer, Departures, Receipt, Transit, Poster, Notebook or
+Cassette. Orbit has its own layout: the deck as a platter with the track's
+progress round its rim and the level inside, tempo on a pitch-fader scale.
+Radio is an old radio-cassette: a backlit VU meter for the
 level, a tuning dial for tempo and track position, lamps for play and sync,
 and the pads as a row of chrome piano keys. Spec is a black instrument
 panel: thin numerals for key, tempo and loop, a dot grid for position and
@@ -63,66 +78,23 @@ over, a knob's position can differ from djay's until it has.
 
 ## Screens
 
-Every theme, left screen deck A playing with hotcues, right screen deck B
-paused in PHRASES mode:
+The Themes tab, every theme as the S5 shows it, the one in use following the
+S5's deck live:
 
-| Classic | Graphite (default) |
-|---|---|
-| ![Classic](docs/screens/theme-classic.png) | ![Graphite](docs/screens/theme-graphite.png) |
+![The app's Themes tab: a grid of all the themes drawn as deck screens, Graphite selected and marked LIVE](docs/screens/app-themes.webp)
 
-| Carbon | Midnight |
-|---|---|
-| ![Carbon](docs/screens/theme-carbon.png) | ![Midnight](docs/screens/theme-midnight.png) |
+The Visualizer tab: the AUX visualizer's effects across both screens, each
+playing under the pointer (the screensaver's modes are further down):
 
-| Studio | Arcade |
-|---|---|
-| ![Studio](docs/screens/theme-studio.png) | ![Arcade](docs/screens/theme-arcade.png) |
-
-| Orbit | Radio |
-|---|---|
-| ![Orbit](docs/screens/theme-orbit.png) | ![Radio](docs/screens/theme-radio.png) |
-
-| Spec | Commander |
-|---|---|
-| ![Spec](docs/screens/theme-spec.png) | ![Commander](docs/screens/theme-commander.png) |
-
-| Matrix | Drummer |
-|---|---|
-| ![Matrix](docs/screens/theme-matrix.png) | ![Drummer](docs/screens/theme-drummer.png) |
-
-| Departures | Receipt |
-|---|---|
-| ![Departures](docs/screens/theme-departures.png) | ![Receipt](docs/screens/theme-receipt.png) |
-
-| Transit | Poster |
-|---|---|
-| ![Transit](docs/screens/theme-transit.png) | ![Poster](docs/screens/theme-poster.png) |
-
-| Notebook | Cassette |
-|---|---|
-| ![Notebook](docs/screens/theme-notebook.png) | ![Cassette](docs/screens/theme-cassette.png) |
-
-The AUX visualizer and the screensaver use both screens as one picture:
-
-| Visualizer: Comets | Visualizer: Plasma |
-|---|---|
-| ![Comets](docs/screens/visualizer-comets.png) | ![Plasma](docs/screens/visualizer-plasma.png) |
-
-| Visualizer: Waves | Visualizer: Warp |
-|---|---|
-| ![Waves](docs/screens/visualizer-waves.png) | ![Warp](docs/screens/visualizer-warp.png) |
-
-| Visualizer: Spectrum | Screensaver: Mystify |
-|---|---|
-| ![Spectrum](docs/screens/visualizer-spectrum.png) | ![Screensaver](docs/screens/screensaver.png) |
+![The app's Visualizer tab: Comets, Plasma, Waves, Warp and Spectrum previews, each spanning both screens, with tick boxes](docs/screens/app-visualizer.webp)
 
 ## Mapping editor
 
-![The mapping editor: the S5 drawn with each control labelled by its djay action, then its Shift layer](docs/screens/mapping-editor.webp)
+![The Mapping tab: the S5 drawn with each control labelled by its djay action, then its Shift layer](docs/screens/app-mapping.webp)
 
 The editor draws the S5 with every control labelled by what it does, like
 macOS's Keyboard Viewer. Hold Shift on the S5 or on the Mac's keyboard, or
-click SHIFT, to see the Shift layer; click HOTCUE, FREEZE, REMIX, the pad
+click SHIFT (on the drawn S5 or in the toolbar), to see the Shift layer; click HOTCUE, FREEZE, REMIX, the pad
 mode screen buttons or DECK to see those pads and decks. Controls light up
 as you use them on the S5.
 
@@ -201,13 +173,13 @@ Mixer:
   to what the Mac plays (macOS 14.2+; it asks once for permission to record
   system audio) and follows the levels, the spectrum, the waveform and the
   kicks; without that it follows djay's deck levels. It changes effect every
-  20 seconds; **Shift+AUX** skips to the next one. Press AUX again for the
+  20 seconds (set in the window); **Shift+AUX** skips to the next one. Press AUX again for the
   decks.
 - **TEMPO** turns the tempo of the deck last touched; pushing it resets the
   tempo.
 - **Level meters** show the channel levels.
 - **Screensaver**: when no deck has played and the S5 sat untouched for a
-  minute, the screens go black with Mystify (bouncing lines or Bézier
+  minute (or as long as set in the window), the screens go black with Mystify (bouncing lines or Bézier
   curves trailing echoes, across both screens). Play a deck or touch any
   control to wake them; that control still does its job.
 
@@ -236,22 +208,23 @@ mise run ni-on     # let it run again (Traktor and Native Access need it)
   - IOKit HID and CoreMIDI.
   - The screens, through NI's service (Mach message ports) or directly over
     USB (IOUSBHost).
-  - The menu, and the mapping editor (`Editor/`) with its presets.
+  - The menu, the window (`Window/`), and the mapping editor (`Editor/`)
+    with its presets.
 - `App/AppIcon.icon`: the app icon, an Icon Composer document; open it in
   Icon Composer to change it. `bin/build-app` compiles it with `actool`.
 
 To see the raw controls, quit the app and run
 `"dist/Kontrol S5 Bridge.app/Contents/MacOS/KontrolS5" monitor`.
-`KontrolS5 mapping <file>` writes the djay mapping to a file;
-`KontrolS5 editor-picture <file.png> [shift]` draws the mapping editor's S5;
-`bin/make-editor-picture` turns it into `docs/screens/mapping-editor.webp`.
+`KontrolS5 mapping <file>` writes the djay mapping to a file.
+`bin/make-window-pictures` takes the README's screenshots of the window
+(`docs/screens/app-*.webp`) from the built app, putting its settings back
+afterwards.
 `S5_THEME_PREVIEW=<dir> swift test --filter writesPreviews` renders every
-theme to PNGs as the S5 shows them;
+theme to PNGs as the S5 shows them (16-bit, dithered);
 `S5_VIS_PREVIEW=<dir> swift test -c release --filter writesVisualizerPreviews`
 writes PNG frames of each visualizer effect, and
 `S5_VIS_PREVIEW=<dir> swift test --filter ScreensaverTests` of the
-screensaver. The pictures in `docs/screens` come from these, each pair of
-screens joined side by side.
+screensaver.
 
 ## Credits
 

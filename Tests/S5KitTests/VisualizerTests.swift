@@ -13,6 +13,23 @@ import UniformTypeIdentifiers
         return [0.45 + 0.5 * kick, 0.3 + 0.45 * kick, 0, 0]
     }
 
+    /// Only ticked effects take turns, and without a duration only Shift+AUX changes it.
+    @Test func rotationAndDuration() {
+        let v = Visualizer(effect: 0)
+        v.rotation = [0, 2]
+        v.duration = 1
+        var seen: Set<String> = []
+        for f in 0..<120 { _ = v.frame(time: Double(f) / 10, audio: SampleDecks.audio(time: Double(f) / 10), skips: 0); seen.insert(v.effectName) }
+        #expect(seen == ["Comets", "Waves"])
+
+        let held = Visualizer(effect: 3)
+        held.duration = nil
+        for f in 0..<100 { _ = held.frame(time: Double(f), audio: SampleDecks.audio(time: Double(f)), skips: 0) }
+        #expect(held.effectName == "Warp")
+        _ = held.frame(time: 101, audio: SampleDecks.audio(time: 101), skips: 1)
+        #expect(held.effectName != "Warp")
+    }
+
     @Test func everyEffectFillsBothScreens() {
         for e in Visualizer.effects.indices {
             let v = Visualizer(effect: e)

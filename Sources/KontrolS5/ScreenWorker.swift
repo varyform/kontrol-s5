@@ -14,6 +14,7 @@ final class ScreenWorker: @unchecked Sendable {
     // Guarded by `lock`:
     private var wanted: [Page?] = [nil, nil]
     private var theme = Theme.graphite
+    private var options = ScreenOptions()
     private var visual: (levels: [Double], skips: Int)?
     private var saving = false
     private var brightness = 1.0
@@ -90,6 +91,11 @@ final class ScreenWorker: @unchecked Sendable {
     /// The S5's pixel format, at the chosen brightness.
     private func frame(_ px: Pixels, dither: Bool) -> [UInt8] {
         ScreenFrame.rgb565(px.dimmed(by: lock.withLock { brightness }), dither: dither)
+    }
+
+    /// Which visualizer effects and screensaver modes to use, and how long for.
+    func setOptions(_ o: ScreenOptions) {
+        lock.withLock { options = o }
     }
 
     func setTheme(_ t: Theme) {
@@ -169,7 +175,10 @@ final class ScreenWorker: @unchecked Sendable {
     }
 
     private func drawVisualizer(_ levels: [Double], _ skips: Int) {
-        if visualizer == nil { visualizer = Visualizer(effect: Int.random(in: 0..<Visualizer.effects.count)) }
+        let options = lock.withLock { self.options }
+        if visualizer == nil { visualizer = Visualizer(effect: options.visualizers.randomElement() ?? 0) }
+        visualizer!.rotation = options.visualizers
+        visualizer!.duration = options.visualizerSeconds
         let elapsed = clock.now - epoch
         let time = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
         let audio = lock.withLock { self.audio }
@@ -191,7 +200,7 @@ final class ScreenWorker: @unchecked Sendable {
 
     private func drawScreensaver() {
         if screensaver == nil {
-            screensaver = Screensaver()
+            screensaver = Screensaver(mode: lock.withLock { options.screensavers.randomElement() })
             log.info("screensaver: \(self.screensaver!.modeName, privacy: .public)")
         }
         let elapsed = clock.now - epoch

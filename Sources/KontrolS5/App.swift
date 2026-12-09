@@ -12,6 +12,10 @@ struct KontrolS5App: App {
         } label: {
             Image(nsImage: MenuIcon.image())
         }
+        Window("Kontrol S5 Bridge", id: AppWindow.id) {
+            AppView(engine: delegate.engine)
+        }
+        .defaultSize(width: 1120, height: 800)
     }
 }
 
@@ -22,6 +26,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated { engine.start() }
     }
 
+    /// Opening the app again while it runs (Finder, Spotlight) shows its window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        MainActor.assumeIsolated { AppWindow.show() }
+        return false
+    }
+
+    /// The bridge runs in the menu bar; closing the window doesn't quit it.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated { engine.stop() }
     }
@@ -29,11 +42,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 private struct Menu: View {
     let engine: Engine
+    @Environment(\.openWindow) private var openWindow
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
 
     init(_ engine: Engine) { self.engine = engine }
 
     var body: some View {
+        let _ = AppWindow.remember(openWindow)
         Text(engine.controller)
         Text("Screens: \(engine.screens)")
         Text("MIDI: \(engine.midiStatus)")
@@ -44,7 +59,9 @@ private struct Menu: View {
         Picker("Brightness", selection: Binding(get: { engine.brightness }, set: { engine.brightness = $0 })) {
             ForEach(Engine.brightnessLevels.indices, id: \.self) { Text("\(Int(Engine.brightnessLevels[$0] * 100))%").tag($0) }
         }
-        Button("Edit Mapping…") { MappingWindow.show(engine) }
+        Button("Open Kontrol S5 Bridge…") { AppWindow.show() }
+            .keyboardShortcut(",")
+        Button("Edit Mapping…") { AppWindow.show(tab: .mapping) }
         Button("Install Djay Mapping…") { engine.installMapping() }
         Toggle("Open at Login", isOn: $openAtLogin)
             .onChange(of: openAtLogin) { _, on in

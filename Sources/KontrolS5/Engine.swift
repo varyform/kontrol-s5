@@ -11,6 +11,12 @@ private let log = Logger(subsystem: "info.varyform.kontrols5", category: "engine
 @Observable
 final class Engine {
     private(set) var controller = "Looking for the S5…" { didSet { log.notice("controller: \(self.controller, privacy: .public)") } }
+    private(set) var s5Connected = false
+    private(set) var djayRunning = Engine.isDjayRunning()
+    /// The deck the window's live previews show; nil without the S5. It
+    /// stays on one side, moving only when that side stops and the other plays.
+    private(set) var livePage: Page?
+    @ObservationIgnored private var liveSide = Side.left
     private(set) var screens = "waiting" { didSet { log.notice("screens: \(self.screens, privacy: .public)") } }
     /// The screens' theme, remembered between launches.
     var theme = Theme.named(UserDefaults.standard.string(forKey: "screenTheme")) {
@@ -29,6 +35,14 @@ final class Engine {
         }
     }
     private(set) var midiStatus = "starting" { didSet { log.notice("MIDI: \(self.midiStatus, privacy: .public)") } }
+    var screenOptions = ScreenOptions.load() {
+        didSet {
+            guard screenOptions != oldValue else { return }
+            screenOptions.save()
+            screenWorker.setOptions(screenOptions)
+            idle.after = screenOptions.idleSeconds
+        }
+    }
     /// The user's changes to the Djay mapping, saved as they're made.
     var mapping = Engine.loadMapping() {
         didSet {
@@ -68,7 +82,7 @@ final class Engine {
     @ObservationIgnored private var themeSteps = 0
     @ObservationIgnored private var brightnessSteps = 0
     /// Mystify on the screens once nothing has played and the S5 sat untouched for a minute.
-    @ObservationIgnored private var idle = Idle(after: 60)
+    @ObservationIgnored private var idle = Idle(after: ScreenOptions.load().idleSeconds)
     /// When each knob or encoder last moved, and its last 7-bit value (so jitter doesn't light it).
     @ObservationIgnored private var moved: [String: Double] = [:]
     @ObservationIgnored private var lastValue: [String: UInt8] = [:]
@@ -88,6 +102,7 @@ final class Engine {
         }
 
         screenWorker.setTheme(theme)
+        screenWorker.setOptions(screenOptions)
         screenWorker.setBrightness(Self.brightnessLevels[brightness])
         screenWorker.onStatus = { [weak self] status in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.screens = status } }
@@ -95,6 +110,13 @@ final class Engine {
         hid.onConnect = { [weak self] connected in self?.connected(connected) }
         hid.onReport = { [weak self] report in self?.received(report) }
         hid.start()
+
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.djayRunning = Engine.isDjayRunning() }
+            }
+        }
 
         let timer = Timer(timeInterval: 0.015, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -113,6 +135,8 @@ final class Engine {
 
     private func connected(_ yes: Bool) {
         controller = yes ? "S5 connected" : "S5 not connected"
+        s5Connected = yes
+        if !yes { livePage = nil }
         decoder = InputDecoder()
         lastValue = [:]
         sentLEDs = [:]
@@ -183,6 +207,10 @@ final class Engine {
         // Screens at about 30 frames a second.
         ticks += 1
         guard ticks % 2 == 0 else { return }
+        let pages = Side.allCases.map { Page(bridge.state, $0) }
+        let other = liveSide == .left ? Side.right : .left
+        if !pages[liveSide.rawValue].playing, pages[other.rawValue].playing { liveSide = other }
+        if pages[liveSide.rawValue] != livePage { livePage = pages[liveSide.rawValue] }
         if bridge.state.visualizer != visualizerOn {
             visualizerOn = bridge.state.visualizer
             listen(visualizerOn)
@@ -205,7 +233,6 @@ final class Engine {
             return
         }
         screenWorker.hideScreensaver()
-        let pages = Side.allCases.map { Page(bridge.state, $0) }
         if pages != lastPages {
             lastPages = pages
             screenWorker.show(pages)

@@ -14,7 +14,11 @@ NOTARY_PROFILE="${NOTARY_PROFILE:-hive-notary}"
 RELEASE=false
 [[ "${1:-}" == "--release" ]] && RELEASE=true
 
-swift build -c release
+# SwiftPM records the deployment target as the SDK the app was built with,
+# and AppKit draws apps built for an SDK before 26 in the old style (no
+# Liquid Glass toolbar). The linker gets the real SDK version instead.
+swift build -c release -Xlinker -platform_version -Xlinker macos \
+  -Xlinker 14.0 -Xlinker "$(xcrun --show-sdk-version)"
 BIN="$(swift build -c release --show-bin-path)/KontrolS5"
 
 APP="dist/$APP_NAME.app"

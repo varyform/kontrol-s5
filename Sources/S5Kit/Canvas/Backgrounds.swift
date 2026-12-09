@@ -22,11 +22,18 @@ final class Backgrounds: @unchecked Sendable {
         return px
     }
 
+    /// How a theme draws its background with CoreGraphics, if it does (so
+    /// it can be drawn at any scale); nil for per-pixel textures.
+    static func painter(_ theme: Theme) -> ((Canvas) -> Void)? {
+        if theme.layout == .drummer { return { PageRenderer.drawStudioWall($0) } }
+        if theme.skin == .notebook { return { PageRenderer.drawNotebookPaper($0) } }
+        return nil
+    }
+
     func pixels(for theme: Theme) -> [UInt8] {
         if let px = lock.withLock({ cache[theme.id] }) { return px }
-        let px = theme.layout == .drummer ? Self.painted(theme, PageRenderer.drawStudioWall)
-            : theme.skin == .notebook ? Self.painted(theme, PageRenderer.drawNotebookPaper)
-            : theme.backgroundPixels(width: Pixels.width, height: Pixels.height)
+        let px = Self.painter(theme).map { Self.painted(theme, $0) }
+            ?? theme.backgroundPixels(width: Pixels.width, height: Pixels.height)
         lock.withLock { cache[theme.id] = px }
         return px
     }

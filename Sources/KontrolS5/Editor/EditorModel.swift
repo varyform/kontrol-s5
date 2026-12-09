@@ -27,6 +27,8 @@ final class EditorModel {
         actions = .load(app: Engine.djayURL)
         padMode = engine.live.padMode
         layer = engine.live.layer
+        // `-editorShift YES` on the command line opens it on the Shift layer, for the README's pictures.
+        latchedShift = UserDefaults.standard.bool(forKey: "editorShift")
     }
 
     var shift: Bool { latchedShift || keyShift || engine.live.shift.contains(true) }
