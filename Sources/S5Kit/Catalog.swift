@@ -181,7 +181,8 @@ public enum Catalog {
             for i in 0..<3 {
                 let n = UInt8(i)
                 button(ch, Note.fxEnable + n, t("fx\(i + 1)Enabled"), .echo)
-                button(sh, Note.fxEnable + n, t("fx\(i + 1)Select"))
+                // fxNSelect needs the effect's name, which a note can't carry.
+                button(sh, Note.fxEnable + n, t("fx\(i + 1)SelectNext"))
                 absolute(ch, CC.fxParameter + n, t("fx\(i + 1)ParameterValue"), pickup: true)
             }
             absolute(ch, CC.fxWetDry, t("fxWetDryValue"), pickup: true)

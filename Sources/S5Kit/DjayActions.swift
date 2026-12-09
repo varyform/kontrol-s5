@@ -37,6 +37,12 @@ public struct DjayActions: Sendable {
             return nil
         }
         let menu = plist("MidiMappingMenu.plist") as? [String: [String: [String]]] ?? [:]
+        // Actions that need a value set in djay's own MIDI learn (an effect's
+        // name, a view mode…) do nothing from a mapping, so they're left out.
+        let meta = plist("MidiModelMetadata.plist") as? [String: Any] ?? [:]
+        func usable(_ action: String) -> Bool {
+            (meta[action] as? [String: Any])?["hasActionParameter"] as? Bool != true
+        }
         // The menu's groups in the order the editor lists them; targetKeys isn't an action group.
         let order = ["turntable", "mixer", "musicLibrary", "sampler", "application", "looper", "microphone"]
         func sections(_ kind: String) -> [Section] {
@@ -52,7 +58,7 @@ public struct DjayActions: Sendable {
                     if item.hasPrefix("# ") {
                         flush()
                         title = String(item.dropFirst(2))
-                    } else {
+                    } else if usable(group + "." + item) {
                         items.append(group + "." + item)
                     }
                 }
@@ -85,7 +91,10 @@ public struct DjayActions: Sendable {
     static let fallback = ["turntable.fxWetDryValue": "FX Dry/Wet", "turntable.deckSlip": "Slip (hold)"]
 
     /// Legends clearer than Djay's names ("Cue 1 / 9 (Secondary)" deletes the cue).
-    static let legends = Dictionary(uniqueKeysWithValues: (1...8).map { ("turntable.clearCuePoint\($0)", "Delete Cue \($0)") })
+    static let legends = Dictionary(uniqueKeysWithValues:
+        (1...8).map { ("turntable.clearCuePoint\($0)", "Delete Cue \($0)") }
+            + (1...3).flatMap { [("turntable.fx\($0)SelectNext", "Next FX \($0)"),
+                                 ("turntable.fx\($0)SelectPrev", "Previous FX \($0)")] })
 
     public static func groupName(_ group: String) -> String {
         switch group {

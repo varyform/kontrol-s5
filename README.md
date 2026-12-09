@@ -163,7 +163,7 @@ any of these.
 | HOTCUE pads | hotcues 1–8 in their colours | delete hotcue |
 | FREEZE pads | stem mute (top row) / solo (bottom row) | |
 | REMIX pads | sampler 1–8 | djay's Instant FX pads 1–8 (Landing, Echo Out…), lit while on; djay's HOLD decides if they latch; the screens show them as FX PADS, with HOLD when it's on |
-| FX buttons | FX on, effects 1–3 on | select effect |
+| FX buttons | FX on, effects 1–3 on | next effect in slots 1–3 |
 | FX knobs | wet/dry, effect parameters 1–3 | |
 
 Screen buttons:

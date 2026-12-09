@@ -7,6 +7,10 @@
   their effect is on and the screens show them as FX PADS. djay's HOLD
   switch decides whether they latch; the screens add HOLD while it's on,
   also when switched in djay. Reinstall the djay mapping to use them.
+- Shift+FX 1–3 buttons switch that slot to its next effect. They were mapped
+  to djay's FX Select, which needs the effect's name and did nothing.
+  Reinstall the djay mapping to use them. The mapping editor no longer offers
+  djay actions like it that need a value set in djay itself.
 - The mapping editor lightens the control under the pointer, and the one
   being edited, instead of drawing a ring round it.
 
