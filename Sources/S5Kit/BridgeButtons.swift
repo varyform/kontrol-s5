@@ -21,8 +21,9 @@ extension Bridge {
     private func deckButton(_ name: String, _ side: Side, _ control: String, _ pressed: Bool) {
         let i = side.rawValue
         let deck = state.deck(side)
-        // (note, Shift moves it to the Shift channel)
-        let target: (UInt8, Bool)?
+        // Shift sends any of these on the deck's Shift channel; the mapping
+        // repeats the plain action there unless the user rebinds it.
+        let target: UInt8?
         switch control {
         case "shift":
             state.shift[i] = pressed
@@ -58,47 +59,32 @@ extension Bridge {
                              control == "display_3" ? -1 : 1)
             }
             return
-        case "play": target = (Catalog.Note.play, true)
-        case "cue": target = (Catalog.Note.cue, true)
-        case "sync": target = (Catalog.Note.sync, true)
-        case "flux": target = (Catalog.Note.flux, true)
-        case "loop_push": target = (Catalog.Note.loopPush, true)
-        case "browse_push": target = (Catalog.Note.browsePush, true)
-        case "back": target = (Catalog.Note.back, false)
-        case "view": target = (Catalog.Note.view, false)
-        case "display_1": target = (Catalog.Note.previousSection, true)
-        case "display_2": target = (Catalog.Note.nextSection, true)
-        case "fx_1": target = (Catalog.Note.fxActive, false)
+        case "play": target = Catalog.Note.play
+        case "cue": target = Catalog.Note.cue
+        case "sync": target = Catalog.Note.sync
+        case "flux": target = Catalog.Note.flux
+        case "loop_push": target = Catalog.Note.loopPush
+        case "browse_push": target = Catalog.Note.browsePush
+        case "back": target = Catalog.Note.back
+        case "view": target = Catalog.Note.view
+        case "display_1": target = Catalog.Note.previousSection
+        case "display_2": target = Catalog.Note.nextSection
+        case "fx_1": target = Catalog.Note.fxActive
         case "fx_2", "fx_3", "fx_4":
-            target = (Catalog.Note.fxEnable + UInt8(control.last!.wholeNumberValue! - 2), true)
+            target = Catalog.Note.fxEnable + UInt8(control.last!.wholeNumberValue! - 2)
         default:
             if control.hasPrefix("pad_"), let p = Int(control.dropFirst(4)), (1...8).contains(p) {
-                target = (padNote(side, p - 1), false)
+                target = S5Controls.padNote(state.padMode[i], p - 1)
             } else {
                 target = nil
             }
         }
-        guard let (note, shiftable) = target else {
+        guard let note = target else {
             press(name, pressed, Address(Catalog.genericChannel, .note, genericIndex(name)))
             return
         }
-        // Shift+hotcue pad deletes the cue, Shift+section pad queues the jump
-        // for the end of the phrase; other pad modes ignore Shift.
-        let padShift = control.hasPrefix("pad_") && [.hotcue, .sections].contains(state.padMode[i])
-        let shifted = (shiftable || padShift) && state.shift[i]
-        let channel = shifted ? Catalog.shiftChannel(deck) : Catalog.deckChannel(deck)
+        let channel = state.shift[i] ? Catalog.shiftChannel(deck) : Catalog.deckChannel(deck)
         press(name, pressed, Address(channel, .note, note))
-    }
-
-    private func padNote(_ side: Side, _ index: Int) -> UInt8 {
-        let n = UInt8(index)
-        return switch state.padMode[side.rawValue] {
-        case .hotcue: Catalog.Note.hotcue + n
-        case .sections: Catalog.Note.section + n
-        case .loop: Catalog.Note.autoLoop + n
-        case .stems: Catalog.Note.stems + n
-        case .sampler: Catalog.Note.sampler + n
-        }
     }
 
     private func mixerButton(_ name: String, _ pressed: Bool) {

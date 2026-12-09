@@ -14,6 +14,22 @@
     pads as wobbly hatched boxes.
   - Cassette: the reels hold what's left of the track and turn while it
     plays; the pads are tape-deck keys.
+- A mapping editor (menu: Edit Mapping…) draws the S5 with every control
+  labelled by what it does in djay, like macOS's Keyboard Viewer. Hold Shift
+  (on the S5 or the Mac's keyboard) or click SHIFT to see the Shift layer,
+  click a pad mode or DECK to see those pads and decks. Click a control to
+  give it any of djay's actions, or a key path of your own. Controls light
+  up as you use them on the S5. Install in djay to use the changes. The
+  window resizes, the S5 scaling with it. Changes can be undone and redone
+  (⌘Z, ⇧⌘Z or the toolbar), and right-clicking a control resets it to the
+  default.
+- Mapping presets: keep mappings under names of your own and switch between
+  them, with Default (the mapping as it ships) always there. Changes save to
+  the preset in use; Reset to Default clears them.
+- Shift now works with every deck button and pad: on those that had no Shift
+  function (◀ back, the library button, FX on, next section, loop, stem and
+  sampler pads), Shift does the same as without it until you give it
+  something else. Reinstall the djay mapping to keep them working with Shift.
 - Classic runs edge to edge: the tiles and pads fill the screen with only
   hairline seams between them, and empty pads show as blank tiles.
 

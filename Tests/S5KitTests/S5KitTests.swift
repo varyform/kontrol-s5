@@ -171,7 +171,7 @@ final class Recorder: MIDISink {
         let data = try DjayMapping.data()
         let back = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
         #expect(back?["endpointName"] as? String == "Kontrol S5 Bridge")
-        #expect((back?["controls"] as? [Any])?.count == Catalog.entries.count)
+        #expect((back?["controls"] as? [Any])?.count == Catalog.entries(Mapping()).count)
     }
 }
 

@@ -44,6 +44,7 @@ private struct Menu: View {
         Picker("Brightness", selection: Binding(get: { engine.brightness }, set: { engine.brightness = $0 })) {
             ForEach(Engine.brightnessLevels.indices, id: \.self) { Text("\(Int(Engine.brightnessLevels[$0] * 100))%").tag($0) }
         }
+        Button("Edit Mapping…") { MappingWindow.show(engine) }
         Button("Install Djay Mapping…") { engine.installMapping() }
         Toggle("Open at Login", isOn: $openAtLogin)
             .onChange(of: openAtLogin) { _, on in

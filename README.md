@@ -31,9 +31,13 @@ what djay sends back.
    *Kontrol S5 Bridge* MIDI device.
 4. Optionally turn on **Open at Login**.
 
+**Edit Mapping…** in the menu opens the mapping editor (see
+[Mapping editor](#mapping-editor)).
+
 The menu shows whether the S5, its screens and the MIDI port are working,
 and picks the screens' theme: Classic, Graphite, Carbon, Midnight, Studio,
-Arcade, Orbit, Radio, Spec, Commander, Matrix or Drummer. Orbit has its own layout: the deck as a platter with
+Arcade, Orbit, Radio, Spec, Commander, Matrix, Drummer, Departures, Receipt,
+Transit, Poster, Notebook or Cassette. Orbit has its own layout: the deck as a platter with
 the track's progress round its rim and the level inside, tempo on a
 pitch-fader scale. Radio is an old radio-cassette: a backlit VU meter for the
 level, a tuning dial for tempo and track position, lamps for play and sync,
@@ -112,10 +116,39 @@ The AUX visualizer and the screensaver use both screens as one picture:
 |---|---|
 | ![Spectrum](docs/screens/visualizer-spectrum.png) | ![Screensaver](docs/screens/screensaver.png) |
 
+## Mapping editor
+
+![The mapping editor: the S5 drawn with each control labelled by its djay action, then its Shift layer](docs/screens/mapping-editor.webp)
+
+The editor draws the S5 with every control labelled by what it does, like
+macOS's Keyboard Viewer. Hold Shift on the S5 or on the Mac's keyboard, or
+click SHIFT, to see the Shift layer; click HOTCUE, FREEZE, REMIX, the pad
+mode screen buttons or DECK to see those pads and decks. Controls light up
+as you use them on the S5.
+
+Click a control to pick one of djay's actions for it (the editor reads
+djay's own list and names), or type a key path. Actions that start with
+`turntable.` follow the deck, so a change to the left PLAY applies to every
+deck. Yellow marks changes; grey Shift labels do the same as without Shift;
+italic ones are built into the bridge (pad modes, DECK, themes, SNAP, AUX,
+FILTER ON, TEMPO) and can't be rebound. Right-click a control to reset it to the
+default; ⌘Z and ⇧⌘Z (or the toolbar arrows) undo and redo changes.
+Choose **Install in djay** to use the changes.
+
+The presets menu keeps mappings under names of your own: **Save as
+Preset…**, then pick one to switch to it. Changes save to the preset in use
+as you make them. **Default** is the mapping as it ships; changes made on it
+stay unsaved until you save them as a preset. **Reset to Default…** clears
+the changes of the preset in use. The mapping in use is kept in
+`~/Library/Application Support/Kontrol S5 Bridge/mapping.json`, the presets
+in `presets.json` beside it.
+
 ## Controls
 
 The left side plays decks A/C and the right side B/D; **DECK** switches
-between them. **Shift** gives the second function listed below.
+between them. **Shift** gives the second function listed below; where
+there's none, Shift does the same as without it. The mapping editor changes
+any of these.
 
 | Control | Does | With Shift |
 |---|---|---|
@@ -124,7 +157,7 @@ between them. **Shift** gives the second function listed below.
 | SYNC | sync | make sync master |
 | FLUX | slip on/off | slip while held |
 | BROWSE turn / push | scroll library / load to deck | sources / preview |
-| ◀ (back) | library back | |
+| ◀ (back) | library back | (same) |
 | LOOP turn / push | loop size / loop on/off | move loop / reloop |
 | Touchstrip | pitch bend (LEDs show track progress) | seek |
 | HOTCUE pads | hotcues 1–8 in their colours | delete hotcue |
@@ -194,20 +227,24 @@ mise run ni-on     # let it run again (Traktor and Native Access need it)
 
 - `Sources/S5Kit`: everything testable without hardware.
   - The S5's HID layout, the input decoder, the bridge logic.
-  - The djay catalog and the mapping generator.
+  - The djay catalog, the mapping generator and the user's changes to it.
+  - What each S5 control does, for the mapping editor (checked against the
+    bridge by a test), and djay's action list, read from the installed app.
   - LED and screen rendering.
   - The S5 screen frame format and NI's service messages.
 - `Sources/KontrolS5`: the app.
   - IOKit HID and CoreMIDI.
   - The screens, through NI's service (Mach message ports) or directly over
     USB (IOUSBHost).
-  - The menu.
+  - The menu, and the mapping editor (`Editor/`) with its presets.
 - `App/AppIcon.icon`: the app icon, an Icon Composer document; open it in
   Icon Composer to change it. `bin/build-app` compiles it with `actool`.
 
 To see the raw controls, quit the app and run
 `"dist/Kontrol S5 Bridge.app/Contents/MacOS/KontrolS5" monitor`.
-`KontrolS5 mapping <file>` writes the djay mapping to a file.
+`KontrolS5 mapping <file>` writes the djay mapping to a file;
+`KontrolS5 editor-picture <file.png> [shift]` draws the mapping editor's S5;
+`bin/make-editor-picture` turns it into `docs/screens/mapping-editor.webp`.
 `S5_THEME_PREVIEW=<dir> swift test --filter writesPreviews` renders every
 theme to PNGs as the S5 shows them;
 `S5_VIS_PREVIEW=<dir> swift test -c release --filter writesVisualizerPreviews`

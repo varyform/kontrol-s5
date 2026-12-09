@@ -5,9 +5,9 @@ public enum DjayMapping {
     /// The virtual MIDI port's name, which Djay matches the mapping by.
     public static let portName = "Kontrol S5 Bridge"
 
-    public static func plist() -> [String: Any] {
+    public static func plist(_ mapping: Mapping = Mapping()) -> [String: Any] {
         func kind(_ k: MessageKind) -> Int { k == .note ? 1 : 3 }
-        let controls: [[String: Any]] = Catalog.entries.map { e in
+        let controls: [[String: Any]] = Catalog.entries(mapping).map { e in
             var d: [String: Any] = [
                 "keyPath": e.key,
                 "midiChannel": Int(e.address.channel),
@@ -56,7 +56,7 @@ public enum DjayMapping {
         ]
     }
 
-    public static func data() throws -> Data {
-        try PropertyListSerialization.data(fromPropertyList: plist(), format: .xml, options: 0)
+    public static func data(_ mapping: Mapping = Mapping()) throws -> Data {
+        try PropertyListSerialization.data(fromPropertyList: plist(mapping), format: .xml, options: 0)
     }
 }

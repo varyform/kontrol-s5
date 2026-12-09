@@ -103,21 +103,36 @@ public enum Catalog {
         public let key: String
         public let control: Control
         public let feedback: Feedback
+        /// The deck the entry belongs to (nil for the crossfader and quantize),
+        /// so a rebound `turntable.` action lands on the same deck.
+        public let deck: Int?
+
+        public init(address: Address, key: String, control: Control, feedback: Feedback, deck: Int?) {
+            self.address = address
+            self.key = key
+            self.control = control
+            self.feedback = feedback
+            self.deck = deck
+        }
     }
 
     public static let entries: [Entry] = {
         var v: [Entry] = []
+        var current: Int?
         func button(_ ch: UInt8, _ n: UInt8, _ key: String, _ fb: Feedback = .none) {
-            v.append(Entry(address: Address(ch, .note, n), key: key, control: .button, feedback: fb))
+            v.append(Entry(address: Address(ch, .note, n), key: key, control: .button, feedback: fb, deck: current))
         }
         func absolute(_ ch: UInt8, _ n: UInt8, _ key: String, pickup: Bool = false) {
-            v.append(Entry(address: Address(ch, .cc, n), key: key, control: .absolute(pickup: pickup, flipped: false), feedback: .none))
+            v.append(Entry(address: Address(ch, .cc, n), key: key, control: .absolute(pickup: pickup, flipped: false),
+                           feedback: .none, deck: current))
         }
         func relative(_ ch: UInt8, _ n: UInt8, _ key: String, flipped: Bool = false) {
-            v.append(Entry(address: Address(ch, .cc, n), key: key, control: .relative(flipped: flipped), feedback: .none))
+            v.append(Entry(address: Address(ch, .cc, n), key: key, control: .relative(flipped: flipped), feedback: .none,
+                           deck: current))
         }
 
         for deck in 1...4 {
+            current = deck
             let ch = deckChannel(deck)
             let sh = shiftChannel(deck)
             func t(_ s: String) -> String { "turntable\(deck).\(s)" }
@@ -146,7 +161,7 @@ public enum Catalog {
             // Tempo has no fader on the S5: the bridge steps Djay's absolute
             // speed from the last value Djay reported.
             v.append(Entry(address: Address(ch, .cc, CC.speed), key: t("speed"),
-                           control: .absolute(pickup: false, flipped: true), feedback: .value))
+                           control: .absolute(pickup: false, flipped: true), feedback: .value, deck: deck))
             button(sh, Note.resetSpeed, t("resetSpeed"))
 
             relative(ch, CC.loopSize, t("autoLoopDurationRotary"))
@@ -185,6 +200,7 @@ public enum Catalog {
 
         let m = mixerChannel
         for deck in 1...4 {
+            current = deck
             let i = UInt8(deck - 1)
             func t(_ s: String) -> String { "turntable\(deck).\(s)" }
             absolute(m, Mixer.gain + i, t("gain"))
@@ -195,6 +211,7 @@ public enum Catalog {
             absolute(m, Mixer.filter + i, t("filter"))
             button(m, Mixer.cue + i, "mixer.monitorActive\(deck)", .echo)
         }
+        current = nil
         absolute(m, Mixer.crossfader, "mixer.crossfade")
         button(m, Mixer.quantize, "application.quantizeToggle", .echo)
         return v

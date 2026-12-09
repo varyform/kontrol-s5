@@ -29,6 +29,29 @@ final class Engine {
         }
     }
     private(set) var midiStatus = "starting" { didSet { log.notice("MIDI: \(self.midiStatus, privacy: .public)") } }
+    /// The user's changes to the Djay mapping, saved as they're made.
+    var mapping = Engine.loadMapping() {
+        didSet {
+            guard mapping != oldValue else { return }
+            saveMapping()
+            // Changes go straight into the preset in use; Default stays as it is.
+            if let preset {
+                presets[preset] = mapping
+                savePresets()
+            }
+            UserDefaults.standard.set(false, forKey: "mappingInstalled")
+            mappingInstalled = false
+        }
+    }
+    /// Saved mappings by name, and the one in use (nil: Default, with any unsaved changes).
+    var presets = Engine.loadPresets()
+    var preset = Engine.savedPresetName() {
+        didSet { UserDefaults.standard.set(preset, forKey: "mappingPreset") }
+    }
+    /// Whether Djay has the mapping as it is now.
+    private(set) var mappingInstalled = UserDefaults.standard.object(forKey: "mappingInstalled") as? Bool ?? true
+    /// What the S5 is doing, for the mapping editor.
+    private(set) var live = LiveS5()
 
     @ObservationIgnored private let hid = HIDController()
     @ObservationIgnored private var midi: VirtualMIDI?
@@ -46,6 +69,9 @@ final class Engine {
     @ObservationIgnored private var brightnessSteps = 0
     /// Mystify on the screens once nothing has played and the S5 sat untouched for a minute.
     @ObservationIgnored private var idle = Idle(after: 60)
+    /// When each knob or encoder last moved, and its last 7-bit value (so jitter doesn't light it).
+    @ObservationIgnored private var moved: [String: Double] = [:]
+    @ObservationIgnored private var lastValue: [String: UInt8] = [:]
     private var now: Double { ProcessInfo.processInfo.systemUptime }
 
     func start() {
@@ -88,6 +114,7 @@ final class Engine {
     private func connected(_ yes: Bool) {
         controller = yes ? "S5 connected" : "S5 not connected"
         decoder = InputDecoder()
+        lastValue = [:]
         sentLEDs = [:]
         lastPages = []
         idle.touched(now: now)
@@ -99,9 +126,43 @@ final class Engine {
         let events = decoder.decode(report)
         if !events.isEmpty { idle.touched(now: now) }
         for event in events { bridge.handle(event) }
+        follow(events, bridge.state)
+    }
+
+    private func follow(_ events: [ControlEvent], _ state: BridgeState) {
+        var next = live
+        for event in events {
+            switch event {
+            case let .button(name, pressed):
+                if pressed { next.pressed.insert(name) } else { next.pressed.remove(name) }
+            case let .encoder(name, _):
+                moved[name] = now
+                next.pressed.insert(name)
+            case let .value(name, v):
+                // The first value of each (the S5 reports every position at start) isn't a touch.
+                guard let old = lastValue.updateValue(to7(v), forKey: name), old != to7(v) else { continue }
+                moved[name] = now
+                next.pressed.insert(name)
+            case .touch: break
+            }
+        }
+        next.shift = state.shift
+        next.padMode = state.padMode
+        next.layer = state.layer
+        if next != live { live = next }
+    }
+
+    /// Lets go of knobs a moment after they stop turning.
+    private func settleMoved() {
+        guard !moved.isEmpty else { return }
+        let stale = moved.filter { now - $0.value > 0.25 }.keys
+        guard !stale.isEmpty else { return }
+        for name in stale { moved[name] = nil }
+        live.pressed.subtract(stale)
     }
 
     private func tick() {
+        settleMoved()
         guard let bridge, hid.isConnected else { return }
         if bridge.state.brightnessSteps != brightnessSteps {
             // Darker on each press, round to full again; Shift goes back up and stops at full.
@@ -173,17 +234,15 @@ final class Engine {
     /// Writes the Djay mapping and opens it in Djay, which imports it.
     func installMapping() {
         do {
-            let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                                  appropriateFor: nil, create: true)
-                .appendingPathComponent("Kontrol S5 Bridge", isDirectory: true)
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let file = dir.appendingPathComponent("\(DjayMapping.portName).djayMidiMapping")
-            try DjayMapping.data().write(to: file)
-            if let djay = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.algoriddim.djay-iphone-free") {
+            let file = try Self.supportFolder().appendingPathComponent("\(DjayMapping.portName).djayMidiMapping")
+            try DjayMapping.data(mapping).write(to: file)
+            if let djay = Self.djayURL {
                 NSWorkspace.shared.open([file], withApplicationAt: djay, configuration: NSWorkspace.OpenConfiguration())
             } else {
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             }
+            UserDefaults.standard.set(true, forKey: "mappingInstalled")
+            mappingInstalled = true
         } catch {
             let alert = NSAlert(error: error)
             alert.runModal()
