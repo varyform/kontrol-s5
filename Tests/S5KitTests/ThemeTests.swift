@@ -27,6 +27,7 @@ import UniformTypeIdentifiers
         for (k, v) in [(0, 30), (1, 127), (2, 96)] { a.feedback[Address(0, .cc, Catalog.CC.fxParameter + UInt8(k))] = UInt8(v) }
         a.feedback[Address(0, .note, Catalog.Note.loopPush)] = 127
         a.feedback[Address(0, .note, Catalog.Note.sync)] = 127
+        a.feedback[Address(0, .note, Catalog.Note.stemEQ)] = 127  // Neural Mix
         a.feedback[Address(0, .cc, Catalog.Info.progress)] = 47
 
         var b = BridgeState()

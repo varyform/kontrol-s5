@@ -78,6 +78,7 @@ extension PageRenderer {
         hline(x0 + 2, x1 - 2, Double(rule * 16 + 8), line)
         let title = " \(letter):\\DJAY\\\(modeName(p.mode)) "
         put(title, (cols - title.count) / 2, 1, p.playing ? VGA.black : line, p.playing ? VGA.cyan : VGA.blue)
+        if p.neuralMix { put(" NM ", cols - 7, 1, VGA.black, VGA.yellow) }
         put("Name", (1 + split - 4) / 2 + 1, 2, VGA.yellow)
         put("Info", split + (cols - split - 4) / 2, 2, VGA.yellow)
 

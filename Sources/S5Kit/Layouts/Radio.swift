@@ -102,6 +102,7 @@ extension PageRenderer {
             (p.loaded == false ? "NO TRACK" : "PLAY", p.playing, t.positive),
             ("SYNC", p.synced && !p.master, t.positive),
             ("MASTER", p.master, amber),
+            ("NM", p.neuralMix, t.positive),
             ("SHIFT", p.shift, dialRed),
         ]
         let step = r.width / Double(lamps.count)

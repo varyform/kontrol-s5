@@ -64,6 +64,7 @@ public enum PageRenderer {
         c.text(state.0, 78, 10, 26, state.1, weight: .semibold)
         var tags: [(String, RGB)] = []
         if p.master { tags.append(("MASTER", t.warning)) } else if p.synced { tags.append(("SYNC", t.positive)) }
+        if p.neuralMix { tags.append(("NM", t.positive)) }
         if p.shift { tags.append(("SHIFT", t.warning)) }
         var x = 78.0
         for (tag, color) in tags {

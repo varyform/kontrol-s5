@@ -145,7 +145,8 @@ Mixer:
 - **FILTER knob and FILTER ON** control djay's filter. djay's filter has no
   off switch, so FILTER ON is emulated by centring it.
 - **CUE** buttons control headphone cue.
-- **◀ / ▶ under each gain**: that deck's FX on/off / Neural Mix EQ mode.
+- **◀ / ▶ under each gain**: that deck's FX on/off / Neural Mix EQ mode
+  (the screens show NM while it's on, also when switched in djay).
 - **QUANTIZE** toggles djay's quantize.
 - **SNAP** toggles FLUX (djay's slip mode) on the two decks the S5 is on at
   once, lit while both have it: scratches, loops and cues play over the

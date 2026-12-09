@@ -47,6 +47,7 @@ extension PageRenderer {
         c.text(state.0, x0, 10, 22, state.1, weight: .bold)
         var tags: [(String, RGB)] = []
         if p.master { tags.append(("MASTER", t.warning)) } else if p.synced { tags.append(("SYNC", t.positive)) }
+        if p.neuralMix { tags.append(("NM", t.positive)) }
         if p.shift { tags.append(("SHIFT", RGB(255, 210, 90))) }
         var x = x0
         for (tag, color) in tags { x += c.pill(tag, x, 40, color) + 6 }

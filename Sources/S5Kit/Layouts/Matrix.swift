@@ -20,7 +20,7 @@ extension PageRenderer {
             c.text(p.key ?? "--", 470, 6, 44, pale, .right, weight: .bold, shadow: false)
         }
         let state = p.loaded == false ? "NO SIGNAL" : p.playing ? "PLAYING" : "PAUSED"
-        c.text("STATUS: \(state)\(p.master ? "  //  MASTER" : p.synced ? "  //  SYNC" : "")", 10, 34, mono, p.playing ? green : dim,
+        c.text("STATUS: \(state)\(p.master ? "  //  MASTER" : p.synced ? "  //  SYNC" : "")\(p.neuralMix ? "  //  NM" : "")", 10, 34, mono, p.playing ? green : dim,
                weight: .medium, shadow: false)
 
         // Terminal lines.

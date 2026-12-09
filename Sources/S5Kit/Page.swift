@@ -35,6 +35,8 @@ public struct Page: Equatable, Sendable {
     public var progress: Double?
     public var synced: Bool
     public var master: Bool
+    /// djay's Neural Mix EQ (the ▶ under the gain), not the plain EQ.
+    public var neuralMix: Bool
     public var shift: Bool
     public var mode: PadMode
     public var pads: [Pad]
@@ -103,6 +105,7 @@ public struct Page: Equatable, Sendable {
         progress = st.value(Address(ch, .cc, Catalog.Info.progress)).map { Double($0) / 127 }
         synced = note(Catalog.Note.sync)
         master = st.isOn(Address(Catalog.shiftChannel(deck), .note, Catalog.Note.sync))
+        neuralMix = note(Catalog.Note.stemEQ)
         shift = st.shift[side.rawValue]
     }
 }

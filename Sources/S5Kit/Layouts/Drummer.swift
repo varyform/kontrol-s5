@@ -58,7 +58,8 @@ extension PageRenderer {
         c.text(["A", "B", "C", "D"][p.deck - 1], 20, 18, 40, t.text, weight: .bold)
         let state = p.loaded == false ? "NO TRACK" : p.playing ? "PLAYING" : "PAUSED"
         c.text(state, 58, 20, 15, p.playing ? t.positive : t.muted, weight: .bold)
-        if p.master || p.synced { c.text(p.master ? "MASTER" : "SYNC", 58, 42, 11, t.warning, weight: .semibold) }
+        let tags = [p.master ? "MASTER" : p.synced ? "SYNC" : nil, p.neuralMix ? "NM" : nil].compactMap { $0 }
+        c.text(tags.joined(separator: " · "), 58, 42, 11, t.warning, weight: .semibold)
         c.text(p.key ?? "--", 232, 16, 34, p.keyColor ?? t.text, .right, weight: .bold)
         c.text("KEY", 232, 54, 9, t.muted, .right, weight: .semibold)
         let rows: [(String, String, Bool)] = [
