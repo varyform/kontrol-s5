@@ -30,13 +30,17 @@ extension PageRenderer {
                 c.ctx.fill(CGRect(x: 144 + Double(k) * 19, y: 31, width: 16 * v, height: 1.5))
             }
         }
+        // Neural Mix, as one more light after the FX slots.
+        label("NM", 220, 22, p.neuralMix ? t.text : t.muted, .left)
+        c.ctx.setFillColor(Canvas.color(p.neuralMix ? accent : RGB(46, 46, 46)))
+        c.ctx.addPath(CGPath(roundedRect: CGRect(x: 244, y: 21, width: 16, height: 8), cornerWidth: 1.5, cornerHeight: 1.5, transform: nil))
+        c.ctx.fillPath()
         var right = 456.0
         let state = p.loaded == false ? "NO TRACK" : p.playing ? "PLAYING" : "PAUSED"
         label(state, right, 22, p.playing ? t.text : t.muted, .right)
         right -= c.width(state, 9, kern: 1.8) + 14
-        for (tag, on) in [(p.master ? "MASTER" : "SYNC", p.master || p.synced), ("NM", p.neuralMix)] where on {
-            label(tag, right, 22, accent, .right)
-            right -= c.width(tag, 9, kern: 1.8) + 14
+        if p.master || p.synced {
+            label(p.master ? "MASTER" : "SYNC", right, 22, accent, .right)
         }
 
         // Key · tempo · loop in thin numerals, a soft glow like a lit display.

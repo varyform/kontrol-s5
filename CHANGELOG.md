@@ -3,7 +3,8 @@
 ## Unreleased
 
 - The screens show NM next to SYNC/MASTER while a deck's EQ is in Neural
-  Mix mode, whether it was switched on the S5 or in djay.
+  Mix mode, whether it was switched on the S5 or in djay. Spec shows it as
+  a light after the FX slots.
 - Orbit: the loop size and the LOOP and FX labels sit centred in their chips.
 - Pad labels sit centred on the pads in the tile themes and Orbit; they were
   a little high, long ones like PHRASE 1 more so.
