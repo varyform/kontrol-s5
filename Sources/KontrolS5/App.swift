@@ -16,6 +16,7 @@ struct KontrolS5App: App {
             AppView(engine: delegate.engine)
         }
         .defaultSize(width: 1120, height: 800)
+        .commands { TabCommands() }
     }
 }
 

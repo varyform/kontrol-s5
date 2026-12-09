@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The window's tabs are macOS's own segmented control, matching the other
+  toolbar buttons, with the system's glass lens when you drag between them.
+  ⌘1–⌘3 switch tabs from the View menu.
+
 ## 0.7.0 — 2026-12-09
 
 - A window (**Open Kontrol S5 Bridge…** in the menu, or open the app again)

@@ -84,7 +84,7 @@ struct AppView: View {
         .frame(minWidth: 760, minHeight: 600)
         .navigationTitle("Kontrol S5 Bridge")
         .toolbar {
-            ToolbarItem(placement: .principal) { TabButtons(state: state) }
+            ToolbarItem(placement: .principal) { TabPicker(state: state) }
             if state.tab == .mapping { MappingToolbar(model: editor) }
             if state.tab == .themes {
                 ToolbarItem(placement: .primaryAction) { BrightnessPicker(engine: engine) }
@@ -98,32 +98,51 @@ struct AppView: View {
     }
 }
 
-/// The tabs, as capsules in the middle of the toolbar.
-private struct TabButtons: View {
+/// The tabs, as the toolbar's segmented control: macOS's own, so it gets the
+/// system's glass, and its lens when dragged between tabs. AppKit's, since
+/// SwiftUI's picker shows a segment's text or its icon, not both.
+private struct TabPicker: NSViewRepresentable {
     @Bindable var state: WindowState
 
-    var body: some View {
-        HStack(spacing: 2) {
-            ForEach(Array(AppWindow.Tab.allCases.enumerated()), id: \.element) { index, tab in
-                let active = state.tab == tab
-                Button { state.tab = tab } label: {
-                    Label(tab.title, systemImage: tab.icon)
-                        .labelStyle(.titleAndIcon)
-                        .font(.callout.weight(active ? .semibold : .regular))
-                        .foregroundStyle(active ? .primary : .secondary)
-                        .padding(.horizontal, 12)
-                        .frame(height: 26)
-                        .background(active ? Color.primary.opacity(0.12) : .clear, in: Capsule())
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
-                .accessibilityAddTraits(active ? .isSelected : [])
-            }
+    func makeNSView(context: Context) -> NSSegmentedControl {
+        let tabs = AppWindow.Tab.allCases
+        let control = NSSegmentedControl(labels: tabs.map(\.title), trackingMode: .selectOne,
+                                         target: context.coordinator, action: #selector(Coordinator.changed(_:)))
+        for (i, tab) in tabs.enumerated() {
+            control.setImage(NSImage(systemSymbolName: tab.icon, accessibilityDescription: nil), forSegment: i)
+            control.setImageScaling(.scaleProportionallyDown, forSegment: i)
         }
-        // The toolbar's glass pads the group above and below but not at the
-        // sides; the same inset there keeps the chosen capsule inside its edge.
-        .padding(.horizontal, 5)
-        .fixedSize()
+        return control
+    }
+
+    func updateNSView(_ control: NSSegmentedControl, context: Context) {
+        context.coordinator.state = state
+        control.selectedSegment = AppWindow.Tab.allCases.firstIndex(of: state.tab) ?? 0
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(state: state) }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var state: WindowState
+
+        init(state: WindowState) { self.state = state }
+
+        @objc func changed(_ control: NSSegmentedControl) {
+            state.tab = AppWindow.Tab.allCases[control.selectedSegment]
+        }
+    }
+}
+
+/// View ▸ Themes, Visualizer, Mapping: ⌘1 to ⌘3.
+struct TabCommands: Commands {
+    var body: some Commands {
+        CommandGroup(before: .toolbar) {
+            ForEach(Array(AppWindow.Tab.allCases.enumerated()), id: \.element) { index, tab in
+                Button(tab.title) { AppWindow.state.tab = tab }
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+            }
+            Divider()
+        }
     }
 }
