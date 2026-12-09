@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-09
 
 - The screens show NM next to SYNC/MASTER while a deck's EQ is in Neural
   Mix mode, whether it was switched on the S5 or in djay. Spec shows it as
