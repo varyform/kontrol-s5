@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 — 2026-12-09
 
 - Six new themes that each draw the deck as something else:
   - Departures: a split-flap board, the pads as departures (set cues on
