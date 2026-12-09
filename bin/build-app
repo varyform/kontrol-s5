@@ -1,7 +1,8 @@
 #!/bin/bash
 # Builds dist/Kontrol S5 Bridge.app, signed with the Developer ID certificate.
 #   bin/build-app            local build: signed, no timestamp or notarization
-#   bin/build-app --release  timestamped, notarized and stapled
+#   bin/build-app --release  timestamped, notarized and stapled, plus a disk
+#                            image for the release (bin/make-dmg)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -58,7 +59,7 @@ if $RELEASE; then
   xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
   xcrun stapler staple "$APP"
   rm "$ZIP"
-  ditto -c -k --keepParent "$APP" "dist/$APP_NAME $VERSION.zip"
+  bin/make-dmg "$APP" "dist/$APP_NAME $VERSION.dmg"
 else
   codesign --force --options runtime --timestamp=none --sign "$IDENTITY" "$APP"
 fi

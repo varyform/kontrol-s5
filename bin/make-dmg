@@ -1,0 +1,26 @@
+#!/bin/bash
+# Packs a notarized, stapled app into a disk image for release: the app and
+# a shortcut to Applications to drag it onto. The image is signed,
+# notarized and stapled too, so it opens without warnings offline.
+#   bin/make-dmg <App.app> <out.dmg>
+set -euo pipefail
+APP="$1" DMG="$2"
+TEAM="535S292559"
+NOTARY_PROFILE="${NOTARY_PROFILE:-hive-notary}"
+NAME="$(basename "$APP" .app)"
+
+xcrun stapler validate "$APP" >/dev/null || { echo "$APP isn't notarized and stapled" >&2; exit 1; }
+IDENTITY="$(security find-identity -v -p codesigning | grep -o "\"Developer ID Application: [^\"]*($TEAM)\"" | head -1 | tr -d '"')"
+[[ -n "$IDENTITY" ]] || { echo "No Developer ID Application certificate for team $TEAM" >&2; exit 1; }
+
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+ditto "$APP" "$STAGE/$NAME.app"
+ln -s /Applications "$STAGE/Applications"
+rm -f "$DMG"
+hdiutil create -quiet -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO -imagekey zlib-level=9 "$DMG"
+codesign --force --timestamp --sign "$IDENTITY" "$DMG"
+xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
+xcrun stapler staple "$DMG"
+spctl -a -t open --context context:primary-signature "$DMG"
+echo "Built $DMG"

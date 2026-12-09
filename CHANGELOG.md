@@ -4,6 +4,8 @@
 
 - The drummer theme is now called Drummer. If it was your screen theme, it
   stays selected.
+- Releases come as a disk image to drag the app from into Applications,
+  instead of a zip.
 - The app is published under the MIT licence, and the README says it isn't
   affiliated with Native Instruments or Algoriddim.
 

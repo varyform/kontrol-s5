@@ -8,7 +8,7 @@ description = "Build dist/Kontrol S5 Bridge.app, signed for local use"
 run = "bin/build-app"
 
 [tasks.release]
-description = "Build, notarize and staple the app, zipped for sharing"
+description = "Build, notarize and staple the app and its release disk image"
 run = "bin/build-app --release"
 
 [tasks.app]

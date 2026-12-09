@@ -24,8 +24,8 @@ what djay sends back.
 
 ## Install
 
-1. Build the app (see Development), or unzip a release, and move
-   `Kontrol S5 Bridge.app` to Applications.
+1. Download the disk image from the latest release, open it and drag
+   `Kontrol S5 Bridge.app` to Applications (or build it, see Development).
 2. Open it. A sliders icon appears in the menu bar.
 3. Choose **Install Djay Mapping…**. djay imports the mapping for the
    *Kontrol S5 Bridge* MIDI device.
@@ -167,7 +167,7 @@ channel 16, so they can be MIDI-learned in djay.
 mise run app       # build and (re)launch the app
 mise run test      # S5Kit tests
 mise run build     # dist/Kontrol S5 Bridge.app, Developer ID signed
-mise run release   # notarized and stapled, plus a zip
+mise run release   # notarized and stapled, plus a disk image
 mise run ni-off    # stop NI's hardware agent and keep it from starting
 mise run ni-on     # let it run again (Traktor and Native Access need it)
 ```
