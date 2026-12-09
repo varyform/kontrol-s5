@@ -81,6 +81,9 @@ import Testing
         let page = Page(b.state, .left)
         #expect(page.instantFX && page.pads[1].label == "FX 2" && page.pads[1].on)
         #expect(PageRenderer.modeName(page) == "FX PADS")
+        // djay's HOLD switch, echoed on the deck channel.
+        b.feedback(MIDIMessage(Address(0, .note, Catalog.Note.instantFxHold), 127))
+        #expect(PageRenderer.modeName(Page(b.state, .left)) == "FX PADS · HOLD")
         let o = S5Layout.padLED(1)
         #expect(Array(LEDRenderer.render(b.state).decks[0][o..<o + 3]) == [127, 127, 127])
         b.handle(.button("left_shift", pressed: false))

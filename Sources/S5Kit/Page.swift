@@ -41,6 +41,8 @@ public struct Page: Equatable, Sendable {
     public var mode: PadMode
     /// Shift held in sampler mode: the pads are djay's Instant FX.
     public var instantFX: Bool
+    /// djay's Instant FX HOLD switch: the FX pads play only while held.
+    public var fxHold: Bool
     /// Pads lit in djay's colours (cues, phrases) rather than on while active.
     public var colourPads: Bool { mode == .hotcue || mode == .sections }
     public var pads: [Pad]
@@ -67,6 +69,7 @@ public struct Page: Equatable, Sendable {
         mode = st.padMode[side.rawValue]
         let fxPads = mode == .sampler && st.shift[side.rawValue]
         instantFX = fxPads
+        fxHold = st.isOn(Address(ch, .note, Catalog.Note.instantFxHold))
         let fxCh = Catalog.shiftChannel(deck)
         pads = (0..<8).map { p in
             let n = UInt8(p)

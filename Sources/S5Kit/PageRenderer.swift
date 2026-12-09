@@ -118,7 +118,9 @@ public enum PageRenderer {
     }
 
     /// The pads' mode as the screens name it; Shift in sampler mode shows the Instant FX pads.
-    static func modeName(_ p: Page) -> String { p.instantFX ? "FX PADS" : modeName(p.mode) }
+    static func modeName(_ p: Page) -> String {
+        p.instantFX ? (p.fxHold ? "FX PADS · HOLD" : "FX PADS") : modeName(p.mode)
+    }
 
     static func modeName(_ m: PadMode) -> String {
         switch m {

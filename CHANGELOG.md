@@ -5,7 +5,8 @@
 - Shift+REMIX pads play djay's Instant FX pads (Landing, Echo Out, Reverb
   Out, Gate…). While Shift is held in sampler mode, the pads light while
   their effect is on and the screens show them as FX PADS. djay's HOLD
-  switch decides whether they latch. Reinstall the djay mapping to use them.
+  switch decides whether they latch; the screens add HOLD while it's on,
+  also when switched in djay. Reinstall the djay mapping to use them.
 
 ## 0.6.0 — 2026-12-09
 
