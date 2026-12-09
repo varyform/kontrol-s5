@@ -121,6 +121,9 @@ private struct TabButtons: View {
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
+        // The toolbar's glass pads the group above and below but not at the
+        // sides; the same inset there keeps the chosen capsule inside its edge.
+        .padding(.horizontal, 5)
         .fixedSize()
     }
 }
