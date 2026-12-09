@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.1 — 2026-12-09
 
 - The window's tabs are macOS's own segmented control, matching the other
   toolbar buttons, with the system's glass lens when you drag between them.
