@@ -86,6 +86,18 @@ paused in PHRASES mode:
 |---|---|
 | ![Matrix](docs/screens/theme-matrix.png) | ![Drummer](docs/screens/theme-drummer.png) |
 
+| Departures | Receipt |
+|---|---|
+| ![Departures](docs/screens/theme-departures.png) | ![Receipt](docs/screens/theme-receipt.png) |
+
+| Transit | Poster |
+|---|---|
+| ![Transit](docs/screens/theme-transit.png) | ![Poster](docs/screens/theme-poster.png) |
+
+| Notebook | Cassette |
+|---|---|
+| ![Notebook](docs/screens/theme-notebook.png) | ![Cassette](docs/screens/theme-cassette.png) |
+
 The AUX visualizer and the screensaver use both screens as one picture:
 
 | Visualizer: Comets | Visualizer: Plasma |

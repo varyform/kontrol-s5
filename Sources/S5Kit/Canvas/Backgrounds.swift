@@ -25,6 +25,7 @@ final class Backgrounds: @unchecked Sendable {
     func pixels(for theme: Theme) -> [UInt8] {
         if let px = lock.withLock({ cache[theme.id] }) { return px }
         let px = theme.layout == .drummer ? Self.painted(theme, PageRenderer.drawStudioWall)
+            : theme.skin == .notebook ? Self.painted(theme, PageRenderer.drawNotebookPaper)
             : theme.backgroundPixels(width: Pixels.width, height: Pixels.height)
         lock.withLock { cache[theme.id] = px }
         return px

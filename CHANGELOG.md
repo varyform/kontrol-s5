@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Six new themes that each draw the deck as something else:
+  - Departures: a split-flap board, the pads as departures (set cues on
+    time, empty ones cancelled), the key as the gate.
+  - Receipt: a till receipt printing out of a slot, the pads as line items,
+    the dry/wet as the total, the track position as a part-inked barcode.
+  - Transit: a light metro sign, the track as the line with a "you are
+    here" marker, the loop as a circular service, the pads as route bullets.
+  - Poster: the whole screen in the key's colour, the key too big to fit.
+  - Notebook: ruled paper and ballpoint, the key circled in red pen, the
+    pads as wobbly hatched boxes.
+  - Cassette: the reels hold what's left of the track and turn while it
+    plays; the pads are tape-deck keys.
+- Classic runs edge to edge: the tiles and pads fill the screen with only
+  hairline seams between them, and empty pads show as blank tiles.
+
 ## 0.5.0 — 2026-12-09
 
 - The screens show NM next to SYNC/MASTER while a deck's EQ is in Neural

@@ -24,14 +24,24 @@ public struct Theme: Identifiable, Equatable, Sendable {
     /// `matrix` is green code raining down a black screen.
     /// `drummer` is a drummer's studio: wood-slat wall, drums for pads, and a
     /// tiny bearded drummer playing as hard as the deck is loud.
+    /// The rest are in `Skins.swift`: a departures board, a till receipt, a
+    /// metro line, a poster, a notebook and a cassette.
     public enum Layout: Sendable { case tiles, orbit, radio, spec, commander, matrix, drummer }
+    public enum SkinLayout: Sendable { case departures, receipt, transit, poster, notebook, cassette }
     public enum PadStyle: Sendable { case flat, bevel, glow }
     public enum MeterStyle: Sendable { case bar, segments }
-    public enum FontDesign: Sendable { case standard, rounded, monospaced, futura }
+    public enum FontDesign: Sendable, Equatable {
+        case standard, rounded, monospaced, futura
+        /// Fonts by PostScript name, for regular and for semibold or bold.
+        case named(String, bold: String)
+    }
 
     public let id: String
     public let name: String
     var layout: Layout = .tiles
+    var skin: SkinLayout? = nil
+    /// Tiles and pads run to the screen's edges with hairline seams.
+    var flush = false
     /// Background gradient, top to bottom.
     let background: [RGB]
     let texture: Texture
@@ -55,7 +65,7 @@ public struct Theme: Identifiable, Equatable, Sendable {
     public static func == (a: Theme, b: Theme) -> Bool { a.id == b.id }
 
     public static let classic = Theme(
-        id: "classic", name: "Classic",
+        id: "classic", name: "Classic", flush: true,
         background: [RGB(8, 8, 12)], texture: .none, vignette: 0,
         panel: (RGB(28, 28, 36), RGB(28, 28, 36)), panelBorder: nil,
         activePanel: (RGB(20, 70, 35), RGB(20, 70, 35)), radius: 0,
@@ -167,7 +177,7 @@ public struct Theme: Identifiable, Equatable, Sendable {
         switch layout {
         case .matrix: MatrixRain.fps
         case .drummer: 20
-        default: nil
+        default: skin == .cassette ? 20 : nil
         }
     }
 
@@ -183,7 +193,8 @@ public struct Theme: Identifiable, Equatable, Sendable {
         padStyle: .bevel, meter: .bar, font: .standard, textShadow: true, dither: true)
 
     public static let all: [Theme] = [.classic, .graphite, .carbon, .midnight, .studio, .arcade, .orbit, .radio, .spec,
-                                      .commander, .matrix, .drummer]
+                                      .commander, .matrix, .drummer, .departures, .receipt, .transit, .poster,
+                                      .notebook, .cassette]
 
     /// Ids themes were saved under before they were renamed.
     static let renamed = ["estepario": "drummer"]

@@ -80,7 +80,9 @@ struct Canvas {
         case _ where empty && theme.padStyle != .flat:
             panel(x, y, w, h, active: false, dim: true)
         case .flat:
-            gradientBox(r, top: pad.on ? c : off, bottom: pad.on ? c : off, border: nil, radius: theme.radius, highlight: false)
+            // An empty pad is a blank tile, so a flush grid keeps its shape.
+            let fill = empty ? theme.panel.top : pad.on ? c : off
+            gradientBox(r, top: fill, bottom: fill, border: nil, radius: theme.radius, highlight: false)
         case .bevel:
             let base = pad.on ? c : off
             gradientBox(r, top: Self.shade(base, pad.on ? 0.22 : 0.06), bottom: Self.shade(base, -0.3),

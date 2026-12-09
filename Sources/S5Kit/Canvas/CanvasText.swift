@@ -8,7 +8,12 @@ extension Canvas {
 
     enum Weight { case light, regular, medium, semibold, bold }
 
-    private func font(_ size: Double, _ weight: Weight) -> CTFont {
+    private func font(_ size: Double, _ weight: Weight, face: String? = nil) -> CTFont {
+        if let face, let f = NSFont(name: face, size: size) { return f as CTFont }
+        if case let .named(regular, bold) = theme.font,
+           let f = NSFont(name: weight == .semibold || weight == .bold ? bold : regular, size: size) {
+            return f as CTFont
+        }
         let w: NSFont.Weight = switch weight {
         case .light: .light
         case .regular: .regular
@@ -25,7 +30,7 @@ extension Canvas {
         }
         let base = NSFont.systemFont(ofSize: size, weight: w)
         let design: NSFontDescriptor.SystemDesign? = switch theme.font {
-        case .standard, .futura: nil
+        case .standard, .futura, .named: nil
         case .rounded: .rounded
         case .monospaced: .monospaced
         }
@@ -35,14 +40,15 @@ extension Canvas {
         return base as CTFont
     }
 
-    private func line(_ s: String, _ size: Double, _ color: RGB, _ weight: Weight, kern: Double = 0) -> CTLine {
-        let attrs = [kCTFontAttributeName: font(size, weight), kCTForegroundColorAttributeName: Self.color(color),
+    private func line(_ s: String, _ size: Double, _ color: RGB, _ weight: Weight, kern: Double = 0,
+                      face: String? = nil) -> CTLine {
+        let attrs = [kCTFontAttributeName: font(size, weight, face: face), kCTForegroundColorAttributeName: Self.color(color),
                      kCTKernAttributeName: kern as CFNumber] as CFDictionary
         return CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, s as CFString, attrs)!)
     }
 
-    func width(_ s: String, _ size: Double, weight: Weight = .medium, kern: Double = 0) -> Double {
-        CTLineGetTypographicBounds(line(s, size, theme.text, weight, kern: kern), nil, nil, nil)
+    func width(_ s: String, _ size: Double, weight: Weight = .medium, kern: Double = 0, face: String? = nil) -> Double {
+        CTLineGetTypographicBounds(line(s, size, theme.text, weight, kern: kern, face: face), nil, nil, nil)
     }
 
     /// The pad's label, or its short one when the label won't fit `width` at `size`.
@@ -59,8 +65,8 @@ extension Canvas {
 
     /// Draws `s` with its cap-height box starting at `top`.
     func text(_ s: String, _ x: Double, _ top: Double, _ size: Double, _ color: RGB, _ align: Align = .left,
-              weight: Weight = .medium, shadow: Bool = true, kern: Double = 0) {
-        let l = line(s, size, color, weight, kern: kern)
+              weight: Weight = .medium, shadow: Bool = true, kern: Double = 0, face: String? = nil) {
+        let l = line(s, size, color, weight, kern: kern, face: face)
         let w = CTLineGetTypographicBounds(l, nil, nil, nil)
         let left = switch align {
         case .left: x
