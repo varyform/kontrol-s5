@@ -109,10 +109,14 @@ import UniformTypeIdentifiers
     }
 
     static func writePNG(_ px: Pixels, to url: URL) throws {
-        let data = Data(px.rgba)
+        try writePNG(px.rgba, width: Pixels.width, height: Pixels.height, to: url)
+    }
+
+    static func writePNG(_ rgba: [UInt8], width: Int, height: Int, to url: URL) throws {
+        let data = Data(rgba)
         let provider = CGDataProvider(data: data as CFData)!
-        let image = CGImage(width: Pixels.width, height: Pixels.height, bitsPerComponent: 8, bitsPerPixel: 32,
-                            bytesPerRow: Pixels.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        let image = CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+                            bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                             bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
                             provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
         let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)!

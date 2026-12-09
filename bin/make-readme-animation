@@ -1,0 +1,11 @@
+#!/bin/sh
+# Renders the README's animated Orbit screens (docs/screens/orbit-playing.webp)
+# from the app's own drawing code. Needs img2webp (libwebp).
+set -eu
+cd "$(dirname "$0")/.."
+frames=$(mktemp -d)
+trap 'rm -rf "$frames"' EXIT
+S5_README_FRAMES="$frames" swift test --filter writesReadmeFrames >/dev/null
+# 20 fps, looping; lossy at a high quality keeps the gradients clean.
+img2webp -loop 0 -min_size -lossy -q 88 -d 50 "$frames"/*.png -o docs/screens/orbit-playing.webp
+ls -l docs/screens/orbit-playing.webp

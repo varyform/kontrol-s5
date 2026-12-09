@@ -11,7 +11,7 @@ middle. It reads the S5 over HID and sends MIDI to djay on a virtual port
 called **Kontrol S5 Bridge**. It lights the LEDs and draws the screens from
 what djay sends back.
 
-![Both S5 screens in the Orbit theme: deck A playing with hotcues, deck B paused in PHRASES mode](docs/screens/theme-orbit.png)
+![Both S5 screens in the Orbit theme: deck A playing with hotcues, its level pulsing, deck B paused in PHRASES mode](docs/screens/orbit-playing.webp)
 
 ## Requirements
 
