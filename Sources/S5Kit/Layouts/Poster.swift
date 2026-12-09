@@ -39,7 +39,7 @@ extension PageRenderer {
             c.text(tag, x + 6, 155.5, 11, fg, weight: .bold, shadow: false, kern: 0.5)
             x += w + 6
         }
-        c.text(modeName(p.mode), x, 155.5, 11, black, weight: .bold, shadow: false, kern: 0.5)
+        c.text(modeName(p), x, 155.5, 11, black, weight: .bold, shadow: false, kern: 0.5)
         c.fill(CGRect(x: 14, y: 180, width: 416, height: 2), black)
         let dot = 14 + 416 * (p.progress ?? 0)
         c.circle(dot, 181, 7, black)

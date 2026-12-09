@@ -113,9 +113,12 @@ public enum PageRenderer {
                         : CGRect(x: 334, y: 110, width: 130, height: 36), p, on: t.positive, radius: Double(t.radius) / 2)
 
         // Pads: two rows of four, as on the hardware.
-        c.text(modeName(p.mode), flush ? 10 : 6, flush ? 163 : 162, 13, t.muted)
+        c.text(modeName(p), flush ? 10 : 6, flush ? 163 : 162, 13, t.muted)
         drawPads(p, c)
     }
+
+    /// The pads' mode as the screens name it; Shift in sampler mode shows the Instant FX pads.
+    static func modeName(_ p: Page) -> String { p.instantFX ? "FX PADS" : modeName(p.mode) }
 
     static func modeName(_ m: PadMode) -> String {
         switch m {

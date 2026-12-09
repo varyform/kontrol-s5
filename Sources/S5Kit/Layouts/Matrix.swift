@@ -30,7 +30,7 @@ extension PageRenderer {
             ("fx", (0..<3).map { p.fxSlots[$0] ? "[\($0 + 1)]" : "[ ]" }.joined(separator: " ")
                 + (p.wetDry.map { " d/w \($0)" } ?? "") + (p.fx ? "" : "  (bypassed)"),
              p.fx && p.fxSlots.contains(true)),
-            ("mode", modeName(p.mode).lowercased(), false),
+            ("mode", modeName(p).lowercased(), false),
         ]
         for (k, (name, value, hot)) in lines.enumerated() {
             let y = 58 + Double(k) * 18

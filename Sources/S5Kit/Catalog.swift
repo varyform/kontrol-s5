@@ -24,6 +24,7 @@ public enum Catalog {
         public static let nextSection: UInt8 = 14
         public static let resetSpeed: UInt8 = 16  // Shift channel
         public static let stemEQ: UInt8 = 20
+        public static let instantFxHold: UInt8 = 21  // djay's echo of the Instant FX HOLD switch
         public static let fxActive: UInt8 = 32
         public static let fxEnable: UInt8 = 33  // 33-35
         public static let hotcue: UInt8 = 40  // 40-47
@@ -157,6 +158,9 @@ public enum Catalog {
             button(sh, Note.previousSection, t("gotoFirstSection"))
             button(ch, Note.nextSection, t("jumpToNextSongSegment"))
             button(ch, Note.stemEQ, t("toggleUnmixerEQMode"), .echo)
+            // Not on any S5 control: here so djay reports its Instant FX HOLD
+            // switch (on/off, also when changed in djay; seen 2026-12-09).
+            button(ch, Note.instantFxHold, t("instantFxToggleMode"), .echo)
 
             // Tempo has no fader on the S5: the bridge steps Djay's absolute
             // speed from the last value Djay reported.
@@ -188,6 +192,8 @@ public enum Catalog {
                 button(sh, Note.hotcue + n, t("clearCuePoint\(i + 1)"))
                 button(ch, Note.sampler + n,
                        "sampler.turntable\(samplerBank(deck)).player\(i + 1).playingConsideringHoldSetting", .echo)
+                // Shift: djay's Instant FX pads (Landing, Echo Out…); djay echoes on/off.
+                button(sh, Note.sampler + n, t("instantFx\(i + 1)"), .echo)
                 button(ch, Note.autoLoop + n, t("autoLoop\(autoLoopSizes[i])BeatInterval"), .echo)
                 button(ch, Note.section + n, t("jumpToSegment8_\(i + 1)"), .padColor)
                 button(sh, Note.section + n, t("toggleScheduleJumpToSegment8_\(i + 1)"))

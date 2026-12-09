@@ -78,7 +78,7 @@ extension PageRenderer {
     static func padName(_ p: Page, _ k: Int) -> String { p.mode == .hotcue ? "CUE \(p.pads[k].label)" : p.pads[k].label }
 
     /// Whether the pad mode's pads are set (cues, phrases) rather than switched on.
-    static func cueMode(_ p: Page) -> Bool { p.mode == .hotcue || p.mode == .sections }
+    static func cueMode(_ p: Page) -> Bool { p.colourPads }
 
     static func tempoText(_ p: Page) -> String { p.tempo.map { String(format: "%+.1f%%", $0.percent) } ?? "--" }
 

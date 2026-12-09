@@ -95,7 +95,7 @@ extension PageRenderer {
         // Drums for pads.
         for (k, pad) in p.pads.enumerated() {
             c.drum(CGRect(x: 4 + (k % 4) * 119, y: 174 + (k / 4) * 49, width: 114, height: 46), pad,
-                   latched: ![.hotcue, .sections].contains(p.mode))
+                   latched: !p.colourPads)
         }
     }
 

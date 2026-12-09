@@ -67,6 +67,26 @@ import Testing
         #expect(m.keyPath(Slot(.shift, .note, Catalog.Note.back), deck: 4).key == "musicLibrary.librarySelect")
     }
 
+    @Test func shiftSamplerPadsAreInstantFX() {
+        let midi = Recorder()
+        let b = Bridge(midi: midi)
+        b.handle(.button("left_remix", pressed: true))
+        b.handle(.button("left_shift", pressed: true))
+        b.handle(.button("left_pad_2", pressed: true))
+        let a = Address(Catalog.shiftChannel(1), .note, Catalog.Note.sampler + 1)
+        #expect(midi.sent.last?.address == a)
+        #expect(Catalog.entries(Mapping()).first { $0.address == a }?.key == "turntable1.instantFx2")
+        // djay echoes on/off on the same address.
+        b.feedback(MIDIMessage(a, 127))
+        let page = Page(b.state, .left)
+        #expect(page.instantFX && page.pads[1].label == "FX 2" && page.pads[1].on)
+        #expect(PageRenderer.modeName(page) == "FX PADS")
+        let o = S5Layout.padLED(1)
+        #expect(Array(LEDRenderer.render(b.state).decks[0][o..<o + 3]) == [127, 127, 127])
+        b.handle(.button("left_shift", pressed: false))
+        #expect(!Page(b.state, .left).instantFX)
+    }
+
     @Test func actionsDropTheDeckNumber() {
         #expect(Mapping.action("turntable12.playPause") == "turntable.playPause")
         #expect(Mapping.action("sampler.turntable1.player1.volume") == "sampler.turntable1.player1.volume")

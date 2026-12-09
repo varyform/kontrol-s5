@@ -39,6 +39,10 @@ public struct Page: Equatable, Sendable {
     public var neuralMix: Bool
     public var shift: Bool
     public var mode: PadMode
+    /// Shift held in sampler mode: the pads are djay's Instant FX.
+    public var instantFX: Bool
+    /// Pads lit in djay's colours (cues, phrases) rather than on while active.
+    public var colourPads: Bool { mode == .hotcue || mode == .sections }
     public var pads: [Pad]
 
     public struct Tempo: Equatable, Sendable {
@@ -61,6 +65,9 @@ public struct Page: Equatable, Sendable {
 
         self.deck = deck
         mode = st.padMode[side.rawValue]
+        let fxPads = mode == .sampler && st.shift[side.rawValue]
+        instantFX = fxPads
+        let fxCh = Catalog.shiftChannel(deck)
         pads = (0..<8).map { p in
             let n = UInt8(p)
             switch st.padMode[side.rawValue] {
@@ -79,6 +86,8 @@ public struct Page: Equatable, Sendable {
                 let stem = ["DRUMS", "BASS", "INST", "VOCAL"][p % 4]
                 return Pad(label: "\(p < 4 ? "MUTE" : "SOLO") \(stem)", color: p < 4 ? Palette.orange : Palette.blue,
                            on: note(Catalog.Note.stems + n))
+            case .sampler where fxPads:
+                return Pad(label: "FX \(p + 1)", color: Palette.text, on: st.isOn(Address(fxCh, .note, Catalog.Note.sampler + n)))
             case .sampler:
                 return Pad(label: "S\(p + 1)", color: RGB(140, 60, 240), on: note(Catalog.Note.sampler + n))
             }

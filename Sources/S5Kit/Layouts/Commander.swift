@@ -76,14 +76,14 @@ extension PageRenderer {
         let split = 29, rule = 11
         vline(Double(split * 8 + 4), y0 + 2, Double(rule * 16 + 8), line)
         hline(x0 + 2, x1 - 2, Double(rule * 16 + 8), line)
-        let title = " \(letter):\\DJAY\\\(modeName(p.mode)) "
+        let title = " \(letter):\\DJAY\\\(modeName(p)) "
         put(title, (cols - title.count) / 2, 1, p.playing ? VGA.black : line, p.playing ? VGA.cyan : VGA.blue)
         if p.neuralMix { put(" NM ", cols - 7, 1, VGA.black, VGA.yellow) }
         put("Name", (1 + split - 4) / 2 + 1, 2, VGA.yellow)
         put("Info", split + (cols - split - 4) / 2, 2, VGA.yellow)
 
         // The pads as files: name, then <SET> or <ON> where the size goes.
-        let cueModes = [PadMode.hotcue, .sections].contains(p.mode)
+        let cueModes = p.colourPads
         for (k, pad) in p.pads.enumerated() {
             let name = p.mode == .hotcue ? "CUE \(pad.label)" : pad.label.uppercased()
             let color = pad.on ? VGA.nearest(pad.color) : VGA.cyan

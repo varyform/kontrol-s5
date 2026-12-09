@@ -13,7 +13,7 @@ extension PageRenderer {
         let letter = ["A", "B", "C", "D"][p.deck - 1]
         let lw = flap(letter, 10, 8, 26, RGB(11, 11, 12), c, tile: t.text)
         let x0 = 10 + lw + 10
-        c.text("DEPARTURES · DECK \(letter) · \(modeName(p.mode))", x0, 10, 8, t.muted, shadow: false, kern: 2)
+        c.text("DEPARTURES · DECK \(letter) · \(modeName(p))", x0, 10, 8, t.muted, shadow: false, kern: 2)
         var x = x0 + flap(stateWord(p), x0, 21, 14, p.playing ? t.positive : p.loaded == false ? t.muted : t.text, c) + 6
         for (tag, color) in [(p.master ? "MASTER" : p.synced ? "SYNC" : nil, t.text), (p.neuralMix ? "NM" : nil, cyan),
                              (p.shift ? "SHIFT" : nil, t.warning)] {

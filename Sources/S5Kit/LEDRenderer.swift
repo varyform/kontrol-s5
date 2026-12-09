@@ -93,6 +93,9 @@ public enum LEDRenderer {
             case .stems:
                 p < 4 ? (note(Catalog.Note.stems + n) ? (127, 30, 0) : (12, 3, 0))
                     : (note(Catalog.Note.stems + n) ? (0, 60, 127) : (0, 6, 12))
+            case .sampler where st.shift[i]:
+                // Instant FX: djay echoes on/off.
+                st.isOn(Address(Catalog.shiftChannel(deck), .note, Catalog.Note.sampler + n)) ? (127, 127, 127) : (10, 10, 10)
             case .sampler: note(Catalog.Note.sampler + n) ? (80, 0, 127) : (8, 0, 12)
             }
             let o = S5Layout.padLED(p)

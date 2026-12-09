@@ -89,7 +89,7 @@ extension PageRenderer {
         }
 
         // Header: the deck letter in red, the pad mode, a hairline.
-        let mode = modeName(p.mode)
+        let mode = modeName(p)
         c.text(["A", "B", "C", "D"][p.deck - 1], 12, 156, 11, accent, weight: .medium)
         c.text(mode, 28, 157, 10, t.muted, weight: .medium, kern: 1.8)
         let ruleX = 28 + c.width(mode, 10, kern: 1.8) + 10
@@ -97,7 +97,7 @@ extension PageRenderer {
         c.ctx.fill(CGRect(x: ruleX, y: 162, width: 472 - ruleX, height: 1))
 
         // Keycaps: tinted by their cue when set; latched ones get the red ring.
-        let latching = ![.hotcue, .sections].contains(p.mode)
+        let latching = !p.colourPads
         for row in 0..<2 {
             let tray = CGRect(x: 8, y: 174 + Double(row) * 50, width: 464, height: 34)
             c.gradientBox(tray, top: RGB(30, 30, 30), bottom: RGB(18, 18, 18), border: nil, radius: 8, highlight: false)

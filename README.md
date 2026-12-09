@@ -162,7 +162,7 @@ any of these.
 | Touchstrip | pitch bend (LEDs show track progress) | seek |
 | HOTCUE pads | hotcues 1–8 in their colours | delete hotcue |
 | FREEZE pads | stem mute (top row) / solo (bottom row) | |
-| REMIX pads | sampler 1–8 | |
+| REMIX pads | sampler 1–8 | djay's Instant FX pads 1–8 (Landing, Echo Out…), lit while on; djay's HOLD decides if they latch; the screens show them as FX PADS |
 | FX buttons | FX on, effects 1–3 on | select effect |
 | FX knobs | wet/dry, effect parameters 1–3 | |
 

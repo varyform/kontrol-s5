@@ -17,7 +17,7 @@ extension PageRenderer {
             : "Paused at \(Int(progress * 100))% of the track"
         c.text(title, 56, 16, c.fit(title, 15, 340), ink, weight: .bold, shadow: false)
         let tags = [p.master ? "MASTER" : p.synced ? "SYNC" : nil, p.neuralMix ? "NM" : nil, p.shift ? "SHIFT" : nil].compactMap { $0 }
-        let lineName = modeName(p.mode).capitalized + " line"
+        let lineName = modeName(p).capitalized + " line"
         var parts: [(String, RGB, Canvas.Weight)] = []
         if !tags.isEmpty {
             parts.append(("Change here for ", grey, .regular))

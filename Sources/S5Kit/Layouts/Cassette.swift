@@ -30,7 +30,7 @@ extension PageRenderer {
         let loop = p.loopSize.map { "loop \($0)" + (p.looping ? "!" : "") } ?? "no loop"
         let fx = fxList(p, " + ").map { "fx \($0)" + (p.fx ? "" : " (off)") } ?? "no fx"
         c.runs([("\(loop) · \(fx)" + (p.wetDry.map { " · wet \($0)" } ?? ""), labelInk, .regular)], 82, 42, 14, face: marker)
-        c.runs([("side \(letter) · \(modeName(p.mode).lowercased())", RGB(106, 95, 76), .regular)], 82, 59, 11, face: marker)
+        c.runs([("side \(letter) · \(modeName(p).lowercased())", RGB(106, 95, 76), .regular)], 82, 59, 11, face: marker)
         if let key = p.key {
             let badge = p.keyColor ?? labelInk, w = c.width(key, 22, face: marker) + 16
             c.rotated(5, about: 418, 44) {

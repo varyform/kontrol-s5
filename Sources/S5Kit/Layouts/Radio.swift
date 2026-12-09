@@ -218,7 +218,7 @@ extension PageRenderer {
             c.text(label, x + w / 2, y + 1, c.fit(label, 9, w - 4), c.theme.text, .center, weight: .semibold)
             // Cues and sections light up when set; loops, stems and samples
             // are engaged, so their keys go down.
-            let latched = pad.on && ![.hotcue, .sections].contains(p.mode)
+            let latched = pad.on && !p.colourPads
             c.pianoKey(CGRect(x: x, y: y + 13, width: w, height: 268 - (y + 13)), pad, pressed: latched)
         }
     }

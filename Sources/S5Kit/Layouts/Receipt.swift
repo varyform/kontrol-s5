@@ -52,7 +52,7 @@ extension PageRenderer {
         }
 
         c.text("DJAY · DECK \(["A", "B", "C", "D"][p.deck - 1])", mid, top, 11, ink, .center, weight: .bold, shadow: false, kern: 2)
-        let tags = [modeName(p.mode), stateWord(p), p.master ? "MASTER" : p.synced ? "SYNC" : nil, p.neuralMix ? "NM" : nil]
+        let tags = [modeName(p), stateWord(p), p.master ? "MASTER" : p.synced ? "SYNC" : nil, p.neuralMix ? "NM" : nil]
         c.text(tags.compactMap { $0 }.joined(separator: " · "), mid, top + 15, 8, grey, .center, shadow: false)
         rule(top + 27)
 

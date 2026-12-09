@@ -38,7 +38,7 @@ extension PageRenderer {
 
         // Centre: deck letter and pad mode.
         c.text(["A", "B", "C", "D"][p.deck - 1], cx, cy - 30, 50, Palette.deck(p.deck), .center, weight: .bold)
-        c.text(modeName(p.mode), cx, cy + 28, 10, t.muted, .center, weight: .semibold)
+        c.text(modeName(p), cx, cy + 28, 10, t.muted, .center, weight: .semibold)
 
         // Right column.
         let x0 = 186.0, x1 = 474.0
