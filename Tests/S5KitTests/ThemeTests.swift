@@ -22,6 +22,9 @@ import UniformTypeIdentifiers
         a.feedback[Address(0, .note, Catalog.Note.fxActive)] = 127
         a.feedback[Address(0, .note, Catalog.Note.fxEnable)] = 127
         a.feedback[Address(0, .note, Catalog.Note.fxEnable + 2)] = 127
+        // Where the S5's FX knobs were last turned.
+        a.feedback[Address(0, .cc, Catalog.CC.fxWetDry)] = 81
+        for (k, v) in [(0, 30), (1, 127), (2, 96)] { a.feedback[Address(0, .cc, Catalog.CC.fxParameter + UInt8(k))] = UInt8(v) }
         a.feedback[Address(0, .note, Catalog.Note.loopPush)] = 127
         a.feedback[Address(0, .note, Catalog.Note.sync)] = 127
         a.feedback[Address(0, .cc, Catalog.Info.progress)] = 47

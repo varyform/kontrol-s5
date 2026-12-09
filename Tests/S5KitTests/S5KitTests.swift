@@ -211,6 +211,21 @@ final class Recorder: MIDISink {
         #expect(Set((1...12).compactMap { Catalog.keyColor("\($0)A").map { "\($0.r),\($0.g),\($0.b)" } }).count == 12)
     }
 
+    @Test func fxKnobsShowPerDeck() {
+        let b = Bridge(midi: Recorder())
+        #expect(Page(b.state, .left).fxParameters == [nil, nil, nil] && Page(b.state, .left).fxWetDry == nil)
+        b.handle(.value("left_fx_dial_1", 0.5))
+        b.handle(.value("left_fx_dial_3", 1.0))
+        let a = Page(b.state, .left)
+        #expect(a.wetDry == "50%")
+        #expect(a.fxParameters == [nil, 1.0, nil])
+        // Deck C on the same side keeps its own.
+        b.handle(.button("left_deck", pressed: true))
+        #expect(Page(b.state, .left).fxParameters == [nil, nil, nil])
+        b.handle(.button("left_deck", pressed: true))
+        #expect(Page(b.state, .left).fxParameters == [nil, 1.0, nil])
+    }
+
     @Test func playStateFollowsThePlayEcho() {
         var st = BridgeState()
         st.feedback[Address(1, .note, Catalog.Note.play)] = 127

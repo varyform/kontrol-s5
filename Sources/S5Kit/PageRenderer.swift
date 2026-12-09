@@ -92,6 +92,7 @@ public enum PageRenderer {
         }
         c.panel(322, 82, 154, 74, active: false)
         c.text("FX", 332, 90, 13, p.fx ? t.text : t.muted)
+        if let mix = p.wetDry { c.text("D/W \(mix)", 466, 90, 13, t.muted, .right) }
         c.fxSlots(CGRect(x: 334, y: 110, width: 130, height: 36), p, on: t.positive, radius: Double(t.radius) / 2)
 
         // Pads: two rows of four, as on the hardware.
@@ -306,9 +307,12 @@ extension PageRenderer {
             let on = p.fxSlots[k]
             put(on ? "[\(k + 1)]" : "[ ]", cols - 11 + k * 3, 7, on ? (p.fx ? VGA.yellow : VGA.grey) : VGA.cyan)
         }
+        if let mix = p.wetDry { put(mix, cols - 12 - mix.count, 7, VGA.white) }
         info(8, "Sync", p.master ? "MASTER" : p.synced ? "on" : "off", p.master || p.synced ? VGA.yellow : VGA.white)
         info(9, "State", p.loaded == false ? "NO TRACK" : p.playing ? "PLAYING" : "PAUSED", p.playing ? VGA.yellow : VGA.white)
-        info(10, "Shift", p.shift ? "held" : "-")
+        // Where the S5's FX knobs put each slot's parameter (the Shift
+        // button's own light shows Shift).
+        info(10, "Params", p.fxParameters.map { $0.map { "\(Int(($0 * 100).rounded()))" } ?? "--" }.joined(separator: " "))
 
         // Position and level as shaded bars: █ done, ░ to go.
         let barCol = 7, barWidth = cols - 2 - barCol - 5
@@ -413,6 +417,7 @@ extension PageRenderer {
         }
         c.text("FX", 20, 124, 10, p.fx ? t.text : t.muted, weight: .semibold)
         c.fxSlots(CGRect(x: 52, y: 118, width: 84, height: 20), p, on: t.positive, radius: 4)
+        if let mix = p.wetDry { c.text("D/W \(mix)", 232, 124, 10, t.muted, .right, weight: .semibold) }
         // YouTube's red progress bar.
         let bar = CGRect(x: 20, y: 150, width: 212, height: 4)
         ctx.setFillColor(CGColor(gray: 1, alpha: 0.25))
@@ -593,7 +598,8 @@ extension PageRenderer {
         let lines: [(String, String, Bool)] = [
             ("tempo", p.tempo.map { String(format: "%+.1f%%  [range \u{B1}%d]", $0.percent, $0.range) } ?? "--", false),
             ("loop", p.loopSize.map { "\($0)\(p.looping ? "  [ACTIVE]" : "")" } ?? "off", p.looping),
-            ("fx", (0..<3).map { p.fxSlots[$0] ? "[\($0 + 1)]" : "[ ]" }.joined(separator: " ") + (p.fx ? "" : "  (bypassed)"),
+            ("fx", (0..<3).map { p.fxSlots[$0] ? "[\($0 + 1)]" : "[ ]" }.joined(separator: " ")
+                + (p.wetDry.map { " d/w \($0)" } ?? "") + (p.fx ? "" : "  (bypassed)"),
              p.fx && p.fxSlots.contains(true)),
             ("mode", modeName(p.mode).lowercased(), false),
         ]
@@ -659,9 +665,15 @@ extension PageRenderer {
         for k in 0..<3 {
             let on = p.fxSlots[k]
             c.ctx.setFillColor(Canvas.color(on ? (p.fx ? accent : RGB(150, 150, 146)) : RGB(46, 46, 46)))
-            c.ctx.addPath(CGPath(roundedRect: CGRect(x: 144 + Double(k) * 11, y: 21, width: 8, height: 8),
+            c.ctx.addPath(CGPath(roundedRect: CGRect(x: 144 + Double(k) * 19, y: 21, width: 16, height: 8),
                                  cornerWidth: 1.5, cornerHeight: 1.5, transform: nil))
             c.ctx.fillPath()
+            if let v = p.fxParameters[k] {
+                c.ctx.setFillColor(Canvas.color(RGB(70, 70, 70)))
+                c.ctx.fill(CGRect(x: 144 + Double(k) * 19, y: 31, width: 16, height: 1.5))
+                c.ctx.setFillColor(Canvas.color(on && p.fx ? accent : RGB(190, 190, 186)))
+                c.ctx.fill(CGRect(x: 144 + Double(k) * 19, y: 31, width: 16 * v, height: 1.5))
+            }
         }
         var right = 456.0
         let state = p.loaded == false ? "NO TRACK" : p.playing ? "PLAYING" : "PAUSED"
@@ -867,6 +879,12 @@ extension PageRenderer {
         for k in 0..<3 {
             let x = fxBox.midX + Double(k - 1) * 18
             c.lamp(x, fxBox.minY + 28, on: p.fxSlots[k], p.fx ? amber : Canvas.shade(amber, -0.45))
+            if let v = p.fxParameters[k] {
+                c.ctx.setFillColor(Canvas.color(RGB(60, 54, 44)))
+                c.ctx.fill(CGRect(x: x - 6, y: fxBox.minY + 36, width: 12, height: 2))
+                c.ctx.setFillColor(Canvas.color(amber))
+                c.ctx.fill(CGRect(x: x - 6, y: fxBox.minY + 36, width: 12 * v, height: 2))
+            }
         }
 
         // Band selector: the pad mode.
@@ -1266,8 +1284,18 @@ private struct Canvas {
                 ctx.addPath(CGPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), cornerWidth: radius, cornerHeight: radius, transform: nil))
                 ctx.strokePath()
             }
-            let digit = "\(k + 1)", size = min(18, r.height * 0.55)
-            text(digit, box.midX, box.midY - size * 0.36, size, lit ? Self.ink(on: fill) : theme.muted, .center, weight: .bold, shadow: false)
+            let ink = lit ? Self.ink(on: fill) : theme.muted
+            // Where the S5's knob put the slot's parameter, along the bottom.
+            let level = p.fxParameters[k]
+            let size = min(18, r.height * (level == nil ? 0.55 : 0.5))
+            text("\(k + 1)", box.midX, box.midY - size * (level == nil ? 0.36 : 0.5), size, ink, .center, weight: .bold, shadow: false)
+            if let level {
+                let track = CGRect(x: box.minX + 4, y: box.maxY - 6, width: box.width - 8, height: 2.5)
+                ctx.setFillColor(Self.color(ink, 0.25))
+                ctx.fill(track)
+                ctx.setFillColor(Self.color(ink, 0.9))
+                ctx.fill(CGRect(x: track.minX, y: track.minY, width: track.width * level, height: track.height))
+            }
         }
     }
 

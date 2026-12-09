@@ -50,8 +50,12 @@ and Drummer are animated, so they keep redrawing the screens (15 and 20
 times a second), like the visualizer.
 
 Every layout shows the deck's FX: whether its FX section is on and which of
-effect slots 1–3 are enabled. djay doesn't tell controllers which effect is
-in a slot or the beat-jump size, so the screens can't show those.
+effect slots 1–3 are enabled. Once you turn the S5's FX knobs, it also shows
+where they put each slot's parameter (as a bar under the slot) and the
+dry/wet. djay doesn't tell controllers which effect is in a slot, the
+beat-jump size, or effect settings changed on the computer, so the screens
+can't show those; and since the knobs pick up djay's value before taking
+over, a knob's position can differ from djay's until it has.
 
 ## Screens
 

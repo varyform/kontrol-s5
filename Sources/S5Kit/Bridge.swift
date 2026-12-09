@@ -276,10 +276,13 @@ public final class Bridge {
             let ch = Catalog.deckChannel(state.deck(side))
             switch control {
             case "touchstrip": onStrip(side, value)
-            case "fx_dial_1": sendAbsolute(Address(ch, .cc, Catalog.CC.fxWetDry), to7(value))
-            case "fx_dial_2", "fx_dial_3", "fx_dial_4":
-                let k = UInt8(control.last!.wholeNumberValue! - 2)
-                sendAbsolute(Address(ch, .cc, Catalog.CC.fxParameter + k), to7(value))
+            case "fx_dial_1", "fx_dial_2", "fx_dial_3", "fx_dial_4":
+                let k = UInt8(control.last!.wholeNumberValue! - 1)
+                let a = Address(ch, .cc, k == 0 ? Catalog.CC.fxWetDry : Catalog.CC.fxParameter + k - 1)
+                sendAbsolute(a, to7(value))
+                // djay doesn't report FX knob values, so the screens show
+                // where the S5's knobs last put them.
+                state.feedback[a] = to7(value)
             default: sendAbsolute(Address(Catalog.genericChannel, .cc, genericIndex(name)), to7(value))
             }
             return

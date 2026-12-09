@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The screens show where the S5's FX knobs put each effect's parameter, as
+  a bar under its slot (Spec and Radio: under its light; Commander: a
+  Params row), and the dry/wet as a percentage where a theme has room.
+  djay doesn't report these itself, so changes made on the computer don't
+  show. Commander's Shift row made way for it.
 - The drummer theme is now called Drummer. If it was your screen theme, it
   stays selected.
 - Releases come as a disk image to drag the app from into Applications,

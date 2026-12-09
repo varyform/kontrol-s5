@@ -22,6 +22,14 @@ public struct Page: Equatable, Sendable {
     /// djay reports only on/off, not which effect sits in a slot.
     public var fx: Bool
     public var fxSlots: [Bool]
+    /// Where the S5's FX knobs last put each slot's parameter and the
+    /// dry/wet, 0...1; nil until turned on this deck. djay doesn't report
+    /// them, and with pickup it follows a knob only once it passes djay's
+    /// own value, so these can differ from djay until then.
+    public var fxParameters: [Double?]
+    public var fxWetDry: Double?
+    /// `fxWetDry` as a percentage, for display.
+    public var wetDry: String? { fxWetDry.map { "\(Int(($0 * 100).rounded()))%" } }
     public var meter: UInt8
     /// How far the track has played, 0...1.
     public var progress: Double?
@@ -88,6 +96,9 @@ public struct Page: Equatable, Sendable {
         looping = note(Catalog.Note.loopPush)
         fx = note(Catalog.Note.fxActive)
         fxSlots = (0..<3).map { note(Catalog.Note.fxEnable + UInt8($0)) }
+        let knob = { (cc: UInt8) in st.value(Address(ch, .cc, cc)).map { Double($0) / 127 } }
+        fxParameters = (0..<3).map { knob(Catalog.CC.fxParameter + UInt8($0)) }
+        fxWetDry = knob(Catalog.CC.fxWetDry)
         meter = st.value(Address(info, .cc, Catalog.Info.meter + i)) ?? 0
         progress = st.value(Address(ch, .cc, Catalog.Info.progress)).map { Double($0) / 127 }
         synced = note(Catalog.Note.sync)
