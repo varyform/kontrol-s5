@@ -24,13 +24,18 @@ struct ThemesTab: View {
 struct BrightnessPicker: View {
     let engine: Engine
 
+    private func percent(_ level: Int) -> String { "\(Int(Engine.brightnessLevels[level] * 100))%" }
+
     var body: some View {
-        Picker("Brightness", selection: Binding(get: { engine.brightness }, set: { engine.brightness = $0 })) {
-            ForEach(Engine.brightnessLevels.indices, id: \.self) {
-                Text("\(Int(Engine.brightnessLevels[$0] * 100))%").tag($0)
+        // A sun with the level says what the number is; a bare picker showed only "100%".
+        Menu {
+            Picker("Brightness", selection: Binding(get: { engine.brightness }, set: { engine.brightness = $0 })) {
+                ForEach(Engine.brightnessLevels.indices, id: \.self) { Text(percent($0)).tag($0) }
             }
+            .pickerStyle(.inline)
+        } label: {
+            Label(percent(engine.brightness), systemImage: "sun.max").labelStyle(.titleAndIcon)
         }
-        .pickerStyle(.menu)
         .fixedSize()
         .help("The screens' and LEDs' brightness. The right deck's top-left screen button changes it too.")
     }

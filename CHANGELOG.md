@@ -13,6 +13,7 @@
 - The menu bar menu is grouped: status, the window and mapping, the screens,
   then the app itself, each with an icon. **Install Djay Mapping…** is now
   **Install Mapping in djay…**.
+- The brightness button in the Themes toolbar has a sun next to its level.
 - The window's bar says "Screens off" when the screens can't be drawn, with
   the reason in its tooltip.
 
