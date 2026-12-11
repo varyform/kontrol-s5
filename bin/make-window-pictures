@@ -1,7 +1,9 @@
 #!/bin/bash
 # Screenshots of the app's window for the README (docs/screens/app-*.webp):
 # the Themes and Visualizer tabs, and the Mapping tab without and with Shift.
-# Runs the built app (mise run app first) in a 1180×800 window with Graphite,
+# Runs the built app (mise run app first) in a 1180×800 window with
+# -pictures YES, so what's set up on this Mac doesn't show: default settings
+# and mapping, sample decks, every status as when everything works. It
 # parks the pointer in the screen's corner while capturing, then puts the
 # settings and the pointer back. The terminal needs Screen Recording
 # permission; needs cwebp and img2webp (libwebp).
@@ -55,8 +57,7 @@ shot() {
   quit
   defaults write "$DOMAIN" "NSWindow Frame main" "$(tool frame)"
   defaults write "$DOMAIN" windowTab "$1"
-  defaults write "$DOMAIN" screenTheme graphite
-  open "$APP" --args -editorShift "$([[ -n "${3:-}" ]] && echo YES || echo NO)"
+  open "$APP" --args -pictures YES -editorShift "$([[ -n "${3:-}" ]] && echo YES || echo NO)"
   sleep 2
   open "$APP"  # opening it again shows the window
   read -r w h <<<"$(tool frame | awk '{print $7, $8}')"

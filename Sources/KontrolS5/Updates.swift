@@ -15,7 +15,7 @@ final class Updates: NSObject, @MainActor SPUStandardUserDriverDelegate {
     private var available: Bool { Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil }
 
     func start() {
-        guard available else { return }
+        guard available, !Engine.pictures else { return }
         controller.startUpdater()
     }
 

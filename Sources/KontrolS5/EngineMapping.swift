@@ -80,6 +80,7 @@ extension Engine {
     }
 
     private func write(_ value: some Encodable, to url: URL) {
+        guard !Self.pictures else { return }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         do {

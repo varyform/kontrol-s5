@@ -10,6 +10,11 @@ private let log = Logger(subsystem: "info.varyform.kontrols5", category: "engine
 @MainActor
 @Observable
 final class Engine {
+    /// `-pictures YES`, for the README's pictures: every setting at its
+    /// default and the mapping untouched, none of the user's read or saved,
+    /// no S5 or MIDI, and every status as when everything works.
+    static let pictures = UserDefaults.standard.bool(forKey: "pictures")
+
     private(set) var controller = "Looking for the S5…" { didSet { log.notice("controller: \(self.controller, privacy: .public)") } }
     private(set) var s5Connected = false
     private(set) var djayRunning = Engine.isDjayRunning()
@@ -17,7 +22,7 @@ final class Engine {
     private(set) var livePages: [Page] = []
     private(set) var screens = "waiting" { didSet { log.notice("screens: \(self.screens, privacy: .public)") } }
     /// The screens' theme, remembered between launches.
-    var theme = Theme.named(UserDefaults.standard.string(forKey: "screenTheme")) {
+    var theme = Theme.named(pictures ? nil : UserDefaults.standard.string(forKey: "screenTheme")) {
         didSet {
             UserDefaults.standard.set(theme.id, forKey: "screenTheme")
             screenWorker.setTheme(theme)
@@ -25,7 +30,7 @@ final class Engine {
     }
     /// LED and screen brightness, a step of `Engine.brightnessLevels`, remembered between launches.
     static let brightnessLevels = [1.0, 0.6, 0.3, 0.1]
-    var brightness = min(UserDefaults.standard.integer(forKey: "brightness"), Engine.brightnessLevels.count - 1) {
+    var brightness = pictures ? 0 : min(UserDefaults.standard.integer(forKey: "brightness"), Engine.brightnessLevels.count - 1) {
         didSet {
             UserDefaults.standard.set(brightness, forKey: "brightness")
             screenWorker.setBrightness(Self.brightnessLevels[brightness])
@@ -33,7 +38,7 @@ final class Engine {
         }
     }
     private(set) var midiStatus = "starting" { didSet { log.notice("MIDI: \(self.midiStatus, privacy: .public)") } }
-    var screenOptions = ScreenOptions.load() {
+    var screenOptions = pictures ? ScreenOptions() : ScreenOptions.load() {
         didSet {
             guard screenOptions != oldValue else { return }
             screenOptions.save()
@@ -42,7 +47,7 @@ final class Engine {
         }
     }
     /// The user's changes to the Djay mapping, saved as they're made.
-    var mapping = Engine.loadMapping() {
+    var mapping = pictures ? Mapping() : Engine.loadMapping() {
         didSet {
             guard mapping != oldValue else { return }
             saveMapping()
@@ -56,12 +61,12 @@ final class Engine {
         }
     }
     /// Saved mappings by name, and the one in use (nil: Default, with any unsaved changes).
-    var presets = Engine.loadPresets()
-    var preset = Engine.savedPresetName() {
+    var presets = pictures ? [:] : Engine.loadPresets()
+    var preset = pictures ? nil : Engine.savedPresetName() {
         didSet { UserDefaults.standard.set(preset, forKey: "mappingPreset") }
     }
     /// Whether Djay has the mapping as it is now.
-    private(set) var mappingInstalled = UserDefaults.standard.object(forKey: "mappingInstalled") as? Bool ?? true
+    private(set) var mappingInstalled = pictures || UserDefaults.standard.object(forKey: "mappingInstalled") as? Bool ?? true
     /// What the S5 is doing, for the mapping editor.
     private(set) var live = LiveS5()
 
@@ -87,6 +92,14 @@ final class Engine {
     private var now: Double { ProcessInfo.processInfo.systemUptime }
 
     func start() {
+        if Self.pictures {
+            controller = "S5 connected"
+            s5Connected = true
+            screens = "on (USB)"
+            midiStatus = "“\(DjayMapping.portName)”"
+            djayRunning = true
+            return
+        }
         do {
             let midi = try VirtualMIDI(name: DjayMapping.portName) { [weak self] message in
                 log.debug("from djay: \(message.bytes.map { String(format: "%02X", $0) }.joined(separator: " "), privacy: .public)")
@@ -125,6 +138,7 @@ final class Engine {
 
     /// Dark LEDs and blank screens, so the S5 doesn't look alive after quitting.
     func stop() {
+        guard !Self.pictures else { return }
         timer?.invalidate()
         listen(false)
         for (id, bytes) in LEDFrame().reports { hid.send(report: id, bytes) }
