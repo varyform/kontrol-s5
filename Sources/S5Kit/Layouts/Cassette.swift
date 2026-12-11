@@ -39,16 +39,16 @@ extension PageRenderer {
             }
         }
 
-        // The window: tape on each reel by how much of the track is left.
+        // The window: tape on each reel by how much of the track is left. The
+        // reels turn clockwise, so the tape winds from the right onto the left.
         let window = CGRect(x: 120, y: 90, width: 240, height: 58)
         let progress = p.progress ?? 0
         ctx.saveGState()
         ctx.addPath(CGPath(roundedRect: window, cornerWidth: 29, cornerHeight: 29, transform: nil))
         ctx.clip()
         c.fill(window, RGB(11, 10, 9))
-        c.fill(CGRect(x: 180, y: 119, width: 120, height: 22), RGB(58, 36, 22))
         let turn = p.playing ? c.time * 0.5 : 0
-        for (cx, tape) in [(160.0, 1 - progress), (320.0, progress)] {
+        for (cx, tape) in [(160.0, progress), (320.0, 1 - progress)] {
             c.disc(cx, 119, 12 + 20 * tape, inner: RGB(58, 36, 22), outer: RGB(40, 25, 15), border: nil)
             c.circle(cx, 119, 11, RGB(233, 226, 208))
             c.ring(cx, 119, 6.5, width: 2, from: 0, to: 1, RGB(42, 39, 36))
@@ -72,10 +72,9 @@ extension PageRenderer {
             c.fill(CGRect(x: 368 + Double(k) * 8, y: 138 - h, width: 6, height: h), k < lit ? color : Canvas.shade(color, -0.78), radius: 1)
         }
 
-        // The notch along the bottom, with its two holes.
+        // The head opening along the bottom, narrowing to the edge, with its two holes.
         ctx.saveGState()
-        ctx.move(to: CGPoint(x: 151, y: 154))
-        ctx.addLines(between: [CGPoint(x: 329, y: 154), CGPoint(x: 346, y: 176), CGPoint(x: 134, y: 176)])
+        ctx.addLines(between: [CGPoint(x: 134, y: 154), CGPoint(x: 346, y: 154), CGPoint(x: 329, y: 176), CGPoint(x: 151, y: 176)])
         ctx.closePath()
         ctx.setFillColor(Canvas.color(RGB(29, 27, 24)))
         ctx.fillPath()

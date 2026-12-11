@@ -14,6 +14,10 @@
   then the app itself, each with an icon. **Install Djay Mapping…** is now
   **Install Mapping in djay…**.
 - The brightness button in the Themes toolbar has a sun next to its level.
+- Cassette: the opening along the bottom narrows towards the edge as on a
+  real tape (it was drawn as a lopsided triangle), the tape winds onto the
+  left reel to match the reels' clockwise turn, and the brown strip between
+  the reels is gone.
 - The window's bar says "Screens off" when the screens can't be drawn, with
   the reason in its tooltip.
 
