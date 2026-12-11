@@ -27,9 +27,14 @@ what djay sends back.
 1. Download the disk image from the latest release, open it and drag
    `Kontrol S5 Bridge.app` to Applications (or build it, see Development).
 2. Open it. A sliders icon appears in the menu bar.
-3. Choose **Install Djay Mapping…**. djay imports the mapping for the
+3. Choose **Install Mapping in djay…**. djay imports the mapping for the
    *Kontrol S5 Bridge* MIDI device.
 4. Optionally turn on **Open at Login**.
+
+It updates itself: once a day it looks for a newer release on GitHub and
+offers to install it (Sparkle, checking each update against the app's own
+key). **Check for Updates…** in the menu looks now. Versions before 0.8.0
+have to be updated by hand once.
 
 **Open Kontrol S5 Bridge…** in the menu (⌘,), or opening the app again,
 opens its window (pictures under [Screens](#screens)). Its toolbar has
@@ -37,10 +42,9 @@ three tabs (⌘1–⌘3), and a bar along its foot shows whether the S5, its
 screens, the MIDI port and djay are working and whether djay has the
 mapping:
 
-- **Themes**: every theme as a screen, drawn sharp at the Mac's resolution;
-  click one to use it. The one in use and the one under the pointer show
-  the S5's deck live, staying on one side until it stops and the other
-  plays. Also the screens' and LEDs' brightness.
+- **Themes**: every theme on both screens, drawn sharp at the Mac's
+  resolution; click one to use it. The one in use and the one under the
+  pointer show the S5's decks live. Also the screens' and LEDs' brightness.
 - **Visualizer**: the AUX visualizer's effects and the screensaver's modes,
   playing under the pointer. Untick the ones you don't want, choose how
   often the visualizer changes effect and when the screensaver starts (or
@@ -99,7 +103,9 @@ mode screen buttons or DECK to see those pads and decks. Controls light up
 as you use them on the S5.
 
 Click a control to pick one of djay's actions for it (the editor reads
-djay's own list and names), or type a key path. Actions that start with
+djay's own list and names), or type a key path. With **Learn** on in the
+toolbar, touching a control on the S5 opens it instead (hold Shift on the
+S5 to reach its Shift layer). Actions that start with
 `turntable.` follow the deck, so a change to the left PLAY applies to every
 deck. Yellow marks changes; grey Shift labels do the same as without Shift;
 italic ones are built into the bridge (pad modes, DECK, themes, SNAP, AUX,
@@ -193,6 +199,7 @@ mise run app       # build and (re)launch the app
 mise run test      # S5Kit tests
 mise run build     # dist/Kontrol S5 Bridge.app, Developer ID signed
 mise run release   # notarized and stapled, plus a disk image
+mise run publish   # the GitHub release, with Sparkle's appcast (tag pushed first)
 mise run ni-off    # stop NI's hardware agent and keep it from starting
 mise run ni-on     # let it run again (Traktor and Native Access need it)
 ```

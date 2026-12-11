@@ -13,10 +13,8 @@ final class Engine {
     private(set) var controller = "Looking for the S5…" { didSet { log.notice("controller: \(self.controller, privacy: .public)") } }
     private(set) var s5Connected = false
     private(set) var djayRunning = Engine.isDjayRunning()
-    /// The deck the window's live previews show; nil without the S5. It
-    /// stays on one side, moving only when that side stops and the other plays.
-    private(set) var livePage: Page?
-    @ObservationIgnored private var liveSide = Side.left
+    /// What each screen shows of its deck, for the window's live previews; empty without the S5.
+    private(set) var livePages: [Page] = []
     private(set) var screens = "waiting" { didSet { log.notice("screens: \(self.screens, privacy: .public)") } }
     /// The screens' theme, remembered between launches.
     var theme = Theme.named(UserDefaults.standard.string(forKey: "screenTheme")) {
@@ -136,7 +134,7 @@ final class Engine {
     private func connected(_ yes: Bool) {
         controller = yes ? "S5 connected" : "S5 not connected"
         s5Connected = yes
-        if !yes { livePage = nil }
+        if !yes { livePages = [] }
         decoder = InputDecoder()
         lastValue = [:]
         sentLEDs = [:]
@@ -208,9 +206,7 @@ final class Engine {
         ticks += 1
         guard ticks % 2 == 0 else { return }
         let pages = Side.allCases.map { Page(bridge.state, $0) }
-        let other = liveSide == .left ? Side.right : .left
-        if !pages[liveSide.rawValue].playing, pages[other.rawValue].playing { liveSide = other }
-        if pages[liveSide.rawValue] != livePage { livePage = pages[liveSide.rawValue] }
+        if pages != livePages { livePages = pages }
         if bridge.state.visualizer != visualizerOn {
             visualizerOn = bridge.state.visualizer
             listen(visualizerOn)

@@ -17,14 +17,18 @@ RELEASE=false
 # SwiftPM records the deployment target as the SDK the app was built with,
 # and AppKit draws apps built for an SDK before 26 in the old style (no
 # Liquid Glass toolbar). The linker gets the real SDK version instead.
+# Sparkle.framework goes in Contents/Frameworks, where the rpath finds it.
 swift build -c release -Xlinker -platform_version -Xlinker macos \
-  -Xlinker 14.0 -Xlinker "$(xcrun --show-sdk-version)"
-BIN="$(swift build -c release --show-bin-path)/KontrolS5"
+  -Xlinker 14.0 -Xlinker "$(xcrun --show-sdk-version)" \
+  -Xlinker -rpath -Xlinker @executable_path/../Frameworks
+BIN_DIR="$(swift build -c release --show-bin-path)"
+BIN="$BIN_DIR/KontrolS5"
 
 APP="dist/$APP_NAME.app"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 cp "$BIN" "$APP/Contents/MacOS/KontrolS5"
+cp -R "$BIN_DIR/Sparkle.framework" "$APP/Contents/Frameworks/"
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -40,6 +44,9 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSAudioCaptureUsageDescription</key><string>The AUX visualizer on the S5's screens follows the music playing on this Mac.</string>
+  <key>SUFeedURL</key><string>https://github.com/varyform/kontrol-s5/releases/latest/download/appcast.xml</string>
+  <key>SUPublicEDKey</key><string>HJ5FqUASpYvM3Q6+ewG+d39SjkOhnZdUzitzochNAoo=</string>
+  <key>SUEnableAutomaticChecks</key><true/>
   <key>NSHumanReadableCopyright</key><string>© 2026 Oleh Khomei. MIT licence.</string>
 </dict>
 </plist>
@@ -56,6 +63,14 @@ rm -f "$ICON_PLIST"
 
 IDENTITY="$(security find-identity -v -p codesigning | grep -o "\"Developer ID Application: [^\"]*($TEAM)\"" | head -1 | tr -d '"')"
 [[ -n "$IDENTITY" ]] || { echo "No Developer ID Application certificate for team $TEAM" >&2; exit 1; }
+$RELEASE && TIMESTAMP=--timestamp || TIMESTAMP=--timestamp=none
+# Sparkle's helpers come signed ad hoc, which notarization refuses: signed
+# here inside out. Its XPC services are only for sandboxed apps, so they go.
+SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
+rm -rf "$SPARKLE/Versions/B/XPCServices" "$SPARKLE/XPCServices"
+for part in "$SPARKLE/Versions/B/Autoupdate" "$SPARKLE/Versions/B/Updater.app" "$SPARKLE"; do
+  codesign --force --options runtime "$TIMESTAMP" --sign "$IDENTITY" "$part"
+done
 if $RELEASE; then
   codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
   ZIP="dist/$APP_NAME.zip"

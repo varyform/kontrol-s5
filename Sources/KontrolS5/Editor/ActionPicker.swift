@@ -38,6 +38,7 @@ struct ActionPicker: View {
         }
         .padding(14)
         .frame(width: 400)
+        .onAppear { input = model.selectedInput }
     }
 
     private func note(_ s: String) -> some View {

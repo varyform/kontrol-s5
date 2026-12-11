@@ -1,0 +1,95 @@
+#!/bin/bash
+# Publishes a release on GitHub: the disk image `mise run release` made, and
+# the appcast Sparkle reads from the latest release
+# (releases/latest/download/appcast.xml), with the update's EdDSA signature
+# and its CHANGELOG section as the notes. Run once the release commit and its
+# tag are pushed. The signing key is in this Mac's keychain (Sparkle's
+# generate_keys --account kontrol-s5). --dry-run prints the appcast instead.
+set -euo pipefail
+DRY_RUN=false
+[[ "${1:-}" == --dry-run ]] && DRY_RUN=true
+cd "$(dirname "$0")/.."
+
+VERSION="$(sed -n 's/^VERSION="\(.*\)"$/\1/p' bin/build-app)"
+TAG="v$VERSION"
+APP="dist/Kontrol S5 Bridge.app"
+DMG="dist/Kontrol S5 Bridge $VERSION.dmg"
+NAME="Kontrol-S5-Bridge-$VERSION.dmg"
+[[ -f "$DMG" ]] || { echo "No $DMG: run mise run release first" >&2; exit 1; }
+[[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")" == "$VERSION" ]] \
+  || { echo "$APP isn't $VERSION" >&2; exit 1; }
+git ls-remote --exit-code --tags origin "$TAG" >/dev/null || { echo "Push $TAG first" >&2; exit 1; }
+BUILD="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Contents/Info.plist")"
+SIGN_UPDATE="$(find .build/artifacts -path '*/Sparkle/bin/sign_update' | head -1)"
+[[ -x "$SIGN_UPDATE" ]] || { echo "No sign_update: run swift package resolve" >&2; exit 1; }
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+cp "$DMG" "$tmp/$NAME"
+awk -v v="$VERSION" '$0 ~ "^## "v" " {f=1; next} /^## / {if (f) exit} f' CHANGELOG.md | sed '/./,$!d' > "$tmp/notes.md"
+[[ -s "$tmp/notes.md" ]] || { echo "No CHANGELOG section for $VERSION" >&2; exit 1; }
+
+signed="$("$SIGN_UPDATE" --account kontrol-s5 "$tmp/$NAME")"
+signature="$(sed -n 's/.*sparkle:edSignature="\([^"]*\)".*/\1/p' <<<"$signed")"
+length="$(sed -n 's/.*length="\([0-9]*\)".*/\1/p' <<<"$signed")"
+[[ -n "$signature" && -n "$length" ]] || { echo "sign_update didn't sign: $signed" >&2; exit 1; }
+
+python3 -I - "$tmp/notes.md" "$VERSION" "$BUILD" "$length" "$signature" \
+  "https://github.com/varyform/kontrol-s5/releases/download/$TAG/$NAME" > "$tmp/appcast.xml" <<'PY'
+import html, re, sys
+from email.utils import formatdate
+
+notes, version, build, length, signature, url = sys.argv[1:]
+
+def inline(text):
+    text = html.escape(text, quote=False)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+    return re.sub(r"`(.+?)`", r"<code>\1</code>", text)
+
+# The changelog's bullets (two-space continuation lines, nested at two
+# spaces) as HTML lists, for Sparkle's update window.
+items = []  # (depth, text)
+for line in open(notes, encoding="utf-8").read().splitlines():
+    m = re.match(r"^( *)- (.*)", line)
+    if m:
+        items.append([len(m.group(1)) // 2, m.group(2)])
+    elif line.strip() and items:
+        items[-1][1] += " " + line.strip()
+out, depth = [], -1
+for d, text in items:
+    while depth < d:
+        out.append("<ul>")
+        depth += 1
+    while depth > d:
+        out.append("</li></ul>")
+        depth -= 1
+    if out and out[-1] != "<ul>":
+        out.append("</li>")
+    out.append("<li>" + inline(text))
+while depth >= 0:
+    out.append("</li></ul>")
+    depth -= 1
+
+print(f"""<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Kontrol S5 Bridge</title>
+    <item>
+      <title>{version}</title>
+      <pubDate>{formatdate(usegmt=True)}</pubDate>
+      <sparkle:version>{build}</sparkle:version>
+      <sparkle:shortVersionString>{version}</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[{"".join(out)}]]></description>
+      <enclosure url="{url}" length="{length}" type="application/octet-stream" sparkle:edSignature="{signature}"/>
+    </item>
+  </channel>
+</rss>""")
+PY
+
+if $DRY_RUN; then
+  cat "$tmp/appcast.xml"
+  exit
+fi
+gh release create "$TAG" --title "Kontrol S5 Bridge $VERSION" --notes-file "$tmp/notes.md" \
+  "$tmp/$NAME" "$tmp/appcast.xml"

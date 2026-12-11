@@ -1,8 +1,8 @@
 import S5Kit
 import SwiftUI
 
-/// Every theme as a screen: click one to use it. The one in use and the one
-/// under the pointer show the S5's deck live (a sample deck without the S5).
+/// Every theme on both screens: click one to use it. The one in use and the
+/// one under the pointer show the S5's decks live (sample decks without it).
 struct ThemesTab: View {
     let engine: Engine
 
@@ -12,7 +12,7 @@ struct ThemesTab: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding([.horizontal, .top], 16)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 16)], spacing: 16) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 16)], spacing: 16) {
                 ForEach(Theme.all) { ThemeTile(engine: engine, theme: $0) }
             }
             .padding(16)
@@ -40,7 +40,7 @@ private struct ThemeTile: View {
     let engine: Engine
     let theme: Theme
     @State private var hovering = false
-    @State private var still: CGImage?
+    @State private var stills: [CGImage] = []
     @Environment(\.displayScale) private var displayScale
 
     private var scale: Int { max(1, Int(displayScale.rounded())) }
@@ -49,14 +49,18 @@ private struct ThemeTile: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            screen
-                .aspectRatio(CGFloat(Pixels.width) / CGFloat(Pixels.height), contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.white.opacity(0.1)) }
+            HStack(spacing: 4) {
+                ForEach(0..<2, id: \.self) { s in
+                    screen(s)
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                        .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(Color.white.opacity(0.1)) }
+                }
+            }
+            .aspectRatio(CGFloat(Pixels.width * 2 + 4) / CGFloat(Pixels.height), contentMode: .fit)
             HStack(spacing: 6) {
                 if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint) }
                 Text(theme.name).fontWeight(selected ? .semibold : .regular)
-                if live, engine.livePage != nil { LiveBadge() }
+                if live, !engine.livePages.isEmpty { LiveBadge() }
             }
             .frame(height: 18)
         }
@@ -71,12 +75,12 @@ private struct ThemeTile: View {
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .onTapGesture { engine.theme = theme }
-        .task(id: scale) { still = await ScreenPreviews.still(theme, scale: scale) }
+        .task(id: scale) { stills = await ScreenPreviews.stills(theme, scale: scale) }
     }
 
-    @ViewBuilder private var screen: some View {
+    @ViewBuilder private func screen(_ s: Int) -> some View {
         if live {
-            let page = engine.livePage ?? ScreenPreviews.sample
+            let page = engine.livePages.count == 2 ? engine.livePages[s] : ScreenPreviews.samples[s]
             if let rate = theme.frameRate {
                 TimelineView(.animation(minimumInterval: 1 / rate)) { t in
                     ScreenImage(PageRenderer.image(page, theme: theme, time: ScreenPreviews.time(t.date), scale: scale), scale: scale)
@@ -85,7 +89,7 @@ private struct ThemeTile: View {
                 ScreenImage(PageRenderer.image(page, theme: theme, scale: scale), scale: scale)
             }
         } else {
-            ScreenImage(still, scale: scale)
+            ScreenImage(s < stills.count ? stills[s] : nil, scale: scale)
         }
     }
 }
@@ -125,27 +129,20 @@ struct LiveBadge: View {
 @MainActor
 enum ScreenPreviews {
     private static let epoch = Date()
-    private static var cache: [String: CGImage] = [:]
 
-    /// Deck A playing with hotcues, for when the S5 isn't there.
-    static let sample: Page = {
-        let s = SampleDecks.states()[0]
-        return Page(s.state, s.side)
-    }()
+    /// Deck A playing with hotcues on the left, deck B paused in SECTIONS on
+    /// the right, for when the S5 isn't there.
+    static let samples: [Page] = SampleDecks.states().map { Page($0.state, $0.side) }
 
     /// Seconds since the app started, for animated previews.
     static func time(_ date: Date) -> Double { date.timeIntervalSince(epoch) }
 
-    static func still(_ theme: Theme, scale: Int) async -> CGImage? {
-        let key = "\(theme.id)@\(scale)"
-        if let image = cache[key] { return image }
-        let page = sample
-        // Animated themes a few seconds in, so the rain has fallen.
-        let image = await Task.detached(priority: .userInitiated) {
-            PageRenderer.image(page, theme: theme, time: 3, scale: scale)
-        }.value
-        cache[key] = image
-        return image
+    /// Both sample decks in `theme`; animated themes a few seconds in, so the rain has fallen.
+    static func stills(_ theme: Theme, scale: Int) async -> [CGImage] {
+        let pages = samples
+        return await cached("theme-\(theme.id)@\(scale)") {
+            pages.compactMap { PageRenderer.image($0, theme: theme, time: 3, scale: scale) }
+        }
     }
 
     private static var sets: [String: [CGImage]] = [:]

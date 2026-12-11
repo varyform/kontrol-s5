@@ -15,7 +15,9 @@ struct StatusBar: View {
                  text: engine.s5Connected ? "S5 connected" : "S5 not connected",
                  help: engine.controller)
             Item(icon: Image(systemName: "display.2"), state: screens,
-                 text: "Screens \(engine.screens)", help: "How the screens are drawn: through NI's service, or straight over USB.")
+                 text: screens == .bad ? "Screens off" : "Screens \(engine.screens)",
+                 help: screens == .bad ? "Screens: \(engine.screens)"
+                     : "How the screens are drawn: through NI's service, or straight over USB.")
             Item(icon: Image(systemName: "pianokeys"), state: midiOK ? .good : .bad,
                  text: "MIDI \(engine.midiStatus)",
                  help: "The virtual MIDI port djay talks to.")

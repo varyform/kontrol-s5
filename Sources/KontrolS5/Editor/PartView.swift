@@ -44,7 +44,7 @@ struct PartView: View {
     }
 
     @ViewBuilder private var menu: some View {
-        Button("Edit…") { model.selected = part.id }
+        Button("Edit…") { model.selectedInput = 0; model.selected = part.id }
         let edits = model.edits(part)
         if edits.isEmpty {
             Button("Reset to Default") {}.disabled(true)
@@ -65,6 +65,7 @@ struct PartView: View {
             .contains(where: { part.name.hasSuffix("_" + $0) }) {
             model.tapFixed(part.name)
         } else {
+            model.selectedInput = 0
             model.selected = part.id
         }
     }

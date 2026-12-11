@@ -1,4 +1,4 @@
-# Swift comes with Xcode. Tasks: `mise run app` (build and relaunch), `mise run test`, `mise run build`, `mise run release`, `mise run ni-off` / `ni-on`.
+# Swift comes with Xcode. Tasks: `mise run app` (build and relaunch), `mise run test`, `mise run build`, `mise run release`, `mise run publish`, `mise run ni-off` / `ni-on`.
 [tasks.test]
 description = "Run the S5Kit tests"
 run = "swift test"
@@ -10,6 +10,10 @@ run = "bin/build-app"
 [tasks.release]
 description = "Build, notarize and staple the app and its release disk image"
 run = "bin/build-app --release"
+
+[tasks.publish]
+description = "Publish the release on GitHub with its Sparkle appcast (after pushing the tag)"
+run = "bin/publish-release"
 
 [tasks.app]
 description = "Build the app and (re)launch it"

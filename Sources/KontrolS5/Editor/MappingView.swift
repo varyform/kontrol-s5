@@ -30,6 +30,19 @@ struct MappingView: View {
         }
         .onChange(of: model.engine.live.padMode) { _, modes in model.padMode = modes }
         .onChange(of: model.engine.live.layer) { _, layer in model.layer = layer }
+        .onChange(of: model.engine.live.pressed) { old, new in learn(new.subtracting(old)) }
+    }
+
+    /// While learning, the control just touched on the S5 opens its editor.
+    /// Shift doesn't: it's held to reach the Shift layer.
+    private func learn(_ touched: Set<String>) {
+        guard model.learning else { return }
+        for name in touched.sorted() where name != "shift" {
+            guard let part = S5Parts.part(name) else { continue }
+            model.selectedInput = part.names.firstIndex(of: name) ?? 0
+            model.selected = part.id
+            return
+        }
     }
 
     /// What the legends' colours mean; it goes when the window is too narrow for it.
@@ -66,6 +79,13 @@ struct MappingToolbar: ToolbarContent {
             }
             .toggleStyle(.button)
             .help("Show what each control does with Shift. Holding Shift on the keyboard or the S5 does the same.")
+        }
+        ToolbarItem(placement: .navigation) {
+            Toggle(isOn: $model.learning) {
+                Label("Learn", systemImage: "hand.point.up.left")
+            }
+            .toggleStyle(.button)
+            .help("Touch a control on the S5 to edit it.")
         }
         ToolbarItemGroup(placement: .primaryAction) {
             ControlGroup {

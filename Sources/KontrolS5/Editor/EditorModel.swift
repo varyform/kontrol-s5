@@ -16,6 +16,10 @@ final class EditorModel {
     var layer: [Int]
     /// The part whose editor is open.
     var selected: String?
+    /// Which of its inputs the editor starts on: an encoder's turn (0) or push (1).
+    var selectedInput = 0
+    /// Touching a control on the S5 opens its editor, like MIDI learn.
+    var learning = false
     var hovered: String?
     /// The editor window's, so Edit ▸ Undo and ⌘Z undo mapping changes.
     @ObservationIgnored var undoManager: UndoManager?

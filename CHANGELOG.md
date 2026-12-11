@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- The app updates itself from the GitHub releases (Sparkle): it checks once
+  a day and offers new versions; **Check for Updates…** in the menu checks
+  now. This version has to be installed by hand; later ones arrive by
+  themselves.
+- The mapping editor's **Learn** button: touch a control on the S5 to open
+  its editor, like MIDI learn.
+- Each theme in the window shows both screens, the S5's two decks live for
+  the one in use.
+- The menu bar menu is grouped: status, the window and mapping, the screens,
+  then the app itself, each with an icon. **Install Djay Mapping…** is now
+  **Install Mapping in djay…**.
+- The window's bar says "Screens off" when the screens can't be drawn, with
+  the reason in its tooltip.
+
 ## 0.7.1 — 2026-12-09
 
 - The window's tabs are macOS's own segmented control, matching the other
