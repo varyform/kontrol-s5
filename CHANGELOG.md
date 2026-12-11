@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-12-11
 
 - The app updates itself from the GitHub releases (Sparkle): it checks once
   a day and offers new versions; **Check for Updates…** in the menu checks
