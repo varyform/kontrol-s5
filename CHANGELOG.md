@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 — 2026-12-15
 
 - The screens show what djay knows of each track, from the feed djay sends
   Rane's SYSTEM ONE mixer: the bridge opens a second MIDI port named like
