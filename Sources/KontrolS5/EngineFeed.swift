@@ -1,3 +1,4 @@
+import Foundation
 import os
 import S5Kit
 
@@ -9,7 +10,7 @@ extension Engine {
     func startSystemOne() {
         guard SystemOneProbe.enabled else { return }
         do {
-            let probe = try SystemOneProbe { [weak self] kind, fields in _ = self?.feed.apply(kind, fields) }
+            let probe = try SystemOneProbe { [weak self] kind, fields in _ = self?.feed.apply(kind, fields, at: ProcessInfo.processInfo.systemUptime) }
             systemOne = probe
             log.notice("SYSTEM ONE feed on; logging to \(probe.folder.path, privacy: .public)")
         } catch {

@@ -5,7 +5,8 @@ extension PageRenderer {
     /// The tiles layout's header with djay's track: the cover (the deck
     /// letter on it), title and artist, play state and tags, the key, and the
     /// time left, amber in the last 30 seconds and red in the last 15.
-    static func drawTrackHeader(_ p: Page, _ track: Track, _ c: Canvas) {
+    /// `extra` tags go after the usual ones.
+    static func drawTrackHeader(_ p: Page, _ track: Track, _ c: Canvas, extra: [(String, RGB)] = []) {
         let t = c.theme, radius = t.radius > 0 ? Double(t.radius) : 0, letter = ["A", "B", "C", "D"][p.deck - 1]
         if let art = track.art {
             c.image(art.image, CGRect(x: 0, y: 0, width: 64, height: 64), radius: radius)
@@ -34,6 +35,7 @@ extension PageRenderer {
         if p.master { tags.append(("MASTER", t.warning)) } else if p.synced { tags.append(("SYNC", t.positive)) }
         if p.neuralMix { tags.append(("NM", t.positive)) }
         if p.shift { tags.append(("SHIFT", t.warning)) }
+        tags += extra
         var x = 76.0 + 9 + 10
         for (tag, color) in tags {
             c.text(tag, x, 48, 12, color, weight: .semibold)

@@ -119,6 +119,11 @@ public enum SampleDecks {
             tracks[k].overview = overview(-10 - k, seed: k)
             tracks[k].marks = [0.03, 0.2, 0.31, 0.52, 0.6, 0.72, 0.9].map { Track.Mark(at: $0, color: [intro, build, drop, breakdown][Int($0 * 37) % 4].color) }
         }
+        for k in tracks.indices {
+            let centre = 20_000 + k * 7000
+            tracks[k].wave = wave(-20 - k, around: centre, cues: [(Double(centre) + 155 * 6, [drop, outro][k].color)])
+            tracks[k].wavePoint = centre
+        }
         tracks[0].cues = [intro, build, drop, breakdown, build, drop, nil, outro]
         (tracks[0].section, tracks[0].next, tracks[0].beatsToNext) = (build, drop, 30)
         tracks[1].cues = [intro, drop, breakdown, drop, outro, nil, nil, nil]
@@ -142,6 +147,24 @@ public enum SampleDecks {
             ctx.fill(CGRect(x: Double(x), y: (Double(h) - bar) / 2, width: 1, height: bar))
         }
         return ctx.makeImage().map { Art(id: id, image: $0) }
+    }
+
+    /// A made-up detailed waveform: a kick every 155 points (a beat at 122
+    /// BPM), hats between, colours drifting from blue to teal.
+    static func wave(_ id: Int, around centre: Int, cues: [(point: Double, color: RGB)]) -> Wave {
+        var pieces: [Int: [UInt8]] = [:]
+        var rng = SplitMix(seed: UInt64(centre))
+        let first = (centre - 7000) / 1260 * 1260
+        for start in stride(from: first, to: centre + 7000, by: 1260) {
+            pieces[start] = (start..<start + 1260).flatMap { i -> [UInt8] in
+                let phase = Double(i % 155) / 155
+                let kick = max(0, 1 - phase * 5), noise = Double(rng.next() % 100) / 100
+                let height = 60 + 170 * kick + 40 * noise * (i % 39 < 6 ? 1 : 0.4)
+                return [UInt8(40 * kick), UInt8(80 + 60 * noise), UInt8(150 + 90 * kick), UInt8(min(255, height))]
+            }
+        }
+        let beats = stride(from: first, to: centre + 7000, by: 620).map { (point: Double($0), beat: ($0 - first) / 155) }
+        return Wave(id: id, pieces: pieces, beats: beats, cues: cues)
     }
 
     /// Made-up music for previews of the visualizer: a kick at 124 BPM, a

@@ -26,7 +26,7 @@ public struct Theme: Identifiable, Equatable, Sendable {
     /// tiny bearded drummer playing as hard as the deck is loud.
     /// The rest are in `Skins.swift`: a departures board, a till receipt, a
     /// metro line, a poster, a notebook and a cassette.
-    public enum Layout: Sendable { case tiles, orbit, radio, spec, commander, matrix, drummer }
+    public enum Layout: Sendable { case tiles, orbit, radio, spec, commander, matrix, drummer, waveform }
     public enum SkinLayout: Sendable { case departures, receipt, transit, poster, notebook, cassette }
     public enum PadStyle: Sendable { case flat, bevel, glow }
     public enum MeterStyle: Sendable { case bar, segments }
@@ -63,6 +63,9 @@ public struct Theme: Identifiable, Equatable, Sendable {
     public let dither: Bool
 
     public static func == (a: Theme, b: Theme) -> Bool { a.id == b.id }
+
+    /// Whether a playing track's waveform scrolls, so its screen redraws every frame.
+    public var scrolls: Bool { layout == .waveform }
 
     public static let classic = Theme(
         id: "classic", name: "Classic", flush: true,
@@ -192,7 +195,19 @@ public struct Theme: Identifiable, Equatable, Sendable {
         positive: RGB(255, 48, 64), warning: RGB(255, 196, 80),
         padStyle: .bevel, meter: .bar, font: .standard, textShadow: true, dither: true)
 
-    public static let all: [Theme] = [.classic, .graphite, .carbon, .midnight, .studio, .arcade, .orbit, .radio, .spec,
+    /// Graphite with djay's scrolling waveform, from its SYSTEM ONE feed;
+    /// Graphite itself until a track sends one. Not dithered: the pattern
+    /// stays put while the waveform moves through it, which crawls.
+    public static let waveform = Theme(
+        id: "waveform", name: "Waveform", layout: .waveform,
+        background: [RGB(46, 48, 54), RGB(22, 23, 27)], texture: .brushed(0.11), vignette: 0.35,
+        panel: (RGB(58, 61, 69), RGB(34, 36, 41)), panelBorder: RGB(78, 82, 92),
+        activePanel: (RGB(40, 96, 60), RGB(22, 58, 36)), radius: 6,
+        text: RGB(240, 241, 244), muted: RGB(150, 154, 165),
+        positive: RGB(90, 225, 130), warning: RGB(255, 160, 60),
+        padStyle: .bevel, meter: .segments, font: .standard, textShadow: true, dither: false)
+
+    public static let all: [Theme] = [.classic, .graphite, .waveform, .carbon, .midnight, .studio, .arcade, .orbit, .radio, .spec,
                                       .commander, .matrix, .drummer, .departures, .receipt, .transit, .poster,
                                       .notebook, .cassette]
 

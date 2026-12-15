@@ -225,7 +225,7 @@ final class Engine {
         guard ticks % 2 == 0 else { return }
         let pages = Side.allCases.map { side in
             var page = Page(bridge.state, side)
-            page.show(feed.track(page.deck))
+            page.show(feed.track(page.deck, at: ProcessInfo.processInfo.systemUptime))
             return page
         }
         if pages != livePages { livePages = pages }

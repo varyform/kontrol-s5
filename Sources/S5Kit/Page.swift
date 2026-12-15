@@ -54,6 +54,9 @@ public struct Page: Equatable, Sendable {
         public var range: Int
     }
 
+    /// A playing waveform, redrawn every frame like the animated themes.
+    public var scrolling: Bool { track?.wave != nil && (track?.motion?.perSecond ?? 0) != 0 }
+
     /// Sets the track from djay's feed; hotcue pads take their cues' names and colours.
     public mutating func show(_ track: Track?) {
         self.track = track
