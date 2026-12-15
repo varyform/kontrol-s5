@@ -72,6 +72,9 @@ final class Engine {
 
     @ObservationIgnored private let hid = HIDController()
     @ObservationIgnored private var midi: VirtualMIDI?
+    /// djay's SYSTEM ONE feed (`-systemOne YES`, experimental) and what it says of the decks.
+    @ObservationIgnored var systemOne: SystemOneProbe?
+    @ObservationIgnored var feed = DeckFeed()
     @ObservationIgnored private var bridge: Bridge?
     @ObservationIgnored private var decoder = InputDecoder()
     @ObservationIgnored private let screenWorker = ScreenWorker()
@@ -112,6 +115,7 @@ final class Engine {
             midiStatus = "unavailable: \(error)"
         }
 
+        startSystemOne()
         screenWorker.setTheme(theme)
         screenWorker.setOptions(screenOptions)
         screenWorker.setBrightness(Self.brightnessLevels[brightness])
@@ -219,7 +223,11 @@ final class Engine {
         // Screens at about 30 frames a second.
         ticks += 1
         guard ticks % 2 == 0 else { return }
-        let pages = Side.allCases.map { Page(bridge.state, $0) }
+        let pages = Side.allCases.map { side in
+            var page = Page(bridge.state, side)
+            page.track = feed.track(page.deck)
+            return page
+        }
         if pages != livePages { livePages = pages }
         if bridge.state.visualizer != visualizerOn {
             visualizerOn = bridge.state.visualizer

@@ -1,0 +1,39 @@
+import CoreGraphics
+import Foundation
+
+extension PageRenderer {
+    /// The tiles layout's header with djay's track: the cover (the deck
+    /// letter on it), title and artist, play state and tags, the key, and the
+    /// time left, amber in the last 30 seconds and red in the last 15.
+    static func drawTrackHeader(_ p: Page, _ track: Track, _ c: Canvas) {
+        let t = c.theme, radius = t.radius > 0 ? Double(t.radius) : 0, letter = ["A", "B", "C", "D"][p.deck - 1]
+        if let art = track.art {
+            c.image(art.image, CGRect(x: 0, y: 0, width: 64, height: 64), radius: radius)
+            c.box(42, 42, 22, 22, Palette.deck(p.deck), radius: radius / 2, solid: true)
+            c.text(letter, 53, 45.5, 17, Palette.background, .center, weight: .bold, shadow: false)
+        } else {
+            c.box(0, 0, 64, 64, Palette.deck(p.deck), radius: radius, solid: true)
+            c.text(letter, 32, 8, 56, Palette.background, .center, weight: .bold, shadow: false)
+        }
+
+        let key = p.key ?? "--", keyWidth = c.width(key, 32, weight: .semibold)
+        c.text(key, 470, 6, 32, p.keyColor ?? t.text, .right, weight: .semibold)
+        if let left = track.remaining {
+            let color = left <= 15 ? Palette.red : left <= 30 ? t.warning : t.text
+            c.text(Track.clock(left, minus: true), 470, 44, 15, color, .right, weight: .semibold)
+        }
+
+        let room = 470 - max(keyWidth, 50) - 14 - 76
+        c.text(c.clip(track.title, 19, room, weight: .semibold), 76, 6, 19, t.text, weight: .semibold)
+        c.text(c.clip(track.artist, 14, room), 76, 29, 14, t.muted)
+        var tags: [(String, RGB)] = [p.playing ? ("PLAYING", t.positive) : ("PAUSED", t.muted)]
+        if p.master { tags.append(("MASTER", t.warning)) } else if p.synced { tags.append(("SYNC", t.positive)) }
+        if p.neuralMix { tags.append(("NM", t.positive)) }
+        if p.shift { tags.append(("SHIFT", t.warning)) }
+        var x = 76.0
+        for (tag, color) in tags {
+            c.text(tag, x, 48, 12, color, weight: .semibold)
+            x += c.width(tag, 12, weight: .semibold) + 12
+        }
+    }
+}

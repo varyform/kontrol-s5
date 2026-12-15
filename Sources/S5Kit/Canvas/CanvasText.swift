@@ -57,6 +57,16 @@ extension Canvas {
         return short
     }
 
+    /// `s` cut short with "…" to fit `width` at `size`.
+    func clip(_ s: String, _ size: Double, _ width: Double, weight: Weight = .medium) -> String {
+        guard self.width(s, size, weight: weight) > width else { return s }
+        var cut = Substring(s)
+        while !cut.isEmpty, self.width(cut.trimmingCharacters(in: .whitespaces) + "…", size, weight: weight) > width {
+            cut = cut.dropLast()
+        }
+        return cut.trimmingCharacters(in: .whitespaces) + "…"
+    }
+
     /// Largest size up to `max` at which `s` fits in `width`.
     func fit(_ s: String, _ max: Double, _ width: Double) -> Double {
         let w = self.width(s, max)

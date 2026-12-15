@@ -66,23 +66,28 @@ public enum PageRenderer {
         let t = c.theme
         let W = Pixels.width
 
-        // Header: deck letter, transport state, sync tags, key.
-        c.box(0, 0, 64, 64, Palette.deck(p.deck), radius: t.radius > 0 ? t.radius : 0, solid: true)
-        c.text(["A", "B", "C", "D"][p.deck - 1], 32, 8, 56, Palette.background, .center, weight: .bold, shadow: false)
-        let state: (String, RGB) = p.loaded == false ? ("NO TRACK", t.muted)
-            : p.playing ? ("PLAYING", t.positive) : ("PAUSED", t.text)
-        c.text(state.0, 78, 10, 26, state.1, weight: .semibold)
-        var tags: [(String, RGB)] = []
-        if p.master { tags.append(("MASTER", t.warning)) } else if p.synced { tags.append(("SYNC", t.positive)) }
-        if p.neuralMix { tags.append(("NM", t.positive)) }
-        if p.shift { tags.append(("SHIFT", t.warning)) }
-        var x = 78.0
-        for (tag, color) in tags {
-            c.text(tag, x, 42, 16, color)
-            x += c.width(tag, 16) + 14
+        // Header: the track from djay's feed when there is one; otherwise the
+        // deck letter, transport state, sync tags and key.
+        if let track = p.track {
+            drawTrackHeader(p, track, c)
+        } else {
+            c.box(0, 0, 64, 64, Palette.deck(p.deck), radius: t.radius > 0 ? t.radius : 0, solid: true)
+            c.text(["A", "B", "C", "D"][p.deck - 1], 32, 8, 56, Palette.background, .center, weight: .bold, shadow: false)
+            let state: (String, RGB) = p.loaded == false ? ("NO TRACK", t.muted)
+                : p.playing ? ("PLAYING", t.positive) : ("PAUSED", t.text)
+            c.text(state.0, 78, 10, 26, state.1, weight: .semibold)
+            var tags: [(String, RGB)] = []
+            if p.master { tags.append(("MASTER", t.warning)) } else if p.synced { tags.append(("SYNC", t.positive)) }
+            if p.neuralMix { tags.append(("NM", t.positive)) }
+            if p.shift { tags.append(("SHIFT", t.warning)) }
+            var x = 78.0
+            for (tag, color) in tags {
+                c.text(tag, x, 42, 16, color)
+                x += c.width(tag, 16) + 14
+            }
+            c.text(p.key ?? "--", 470, 8, 44, p.keyColor ?? t.text, .right, weight: .semibold)
+            c.text("KEY", 470, 52, 11, t.muted, .right)
         }
-        c.text(p.key ?? "--", 470, 8, 44, p.keyColor ?? t.text, .right, weight: .semibold)
-        c.text("KEY", 470, 52, 11, t.muted, .right)
 
         // Level meter; flush themes run everything below edge to edge.
         let flush = t.flush

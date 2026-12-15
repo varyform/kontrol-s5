@@ -87,4 +87,16 @@ extension Canvas {
         text(s, x + w / 2, y + 4, 11, c, .center, weight: .bold, shadow: false)
         return w
     }
+
+    /// A picture in `r`, upright in the flipped context, its corners rounded.
+    func image(_ image: CGImage, _ r: CGRect, radius: Double) {
+        ctx.saveGState()
+        ctx.addPath(CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil))
+        ctx.clip()
+        ctx.translateBy(x: r.minX, y: r.maxY)
+        ctx.scaleBy(x: 1, y: -1)
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(origin: .zero, size: r.size))
+        ctx.restoreGState()
+    }
 }

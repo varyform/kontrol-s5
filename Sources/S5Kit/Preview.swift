@@ -90,6 +90,30 @@ public enum SampleDecks {
         return [("hotcues", a, .left), ("sections", b, .right)]
     }
 
+    /// Made-up tracks for the two sample decks, as djay's SYSTEM ONE feed
+    /// would describe them, with painted covers.
+    public static func tracks() -> [Track] {
+        func cover(_ id: Int, _ top: RGB, _ bottom: RGB) -> Art? {
+            let size = 80
+            guard let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            let gradient = CGGradient(colorsSpace: nil, colors: [Canvas.color(top), Canvas.color(bottom)] as CFArray, locations: nil)!
+            ctx.drawLinearGradient(gradient, start: CGPoint(x: 0, y: 80), end: CGPoint(x: 80, y: 0), options: [])
+            ctx.setFillColor(CGColor(gray: 1, alpha: 0.85))
+            ctx.fillEllipse(in: CGRect(x: 22, y: 22, width: 36, height: 36))
+            ctx.setFillColor(Canvas.color(bottom))
+            ctx.fillEllipse(in: CGRect(x: 36, y: 36, width: 8, height: 8))
+            return ctx.makeImage().map { Art(id: id, image: $0) }
+        }
+        return [
+            Track(title: "Night Drive (Extended Mix)", artist: "Lumen Avenue", art: cover(-1, RGB(255, 120, 60), RGB(120, 30, 160)),
+                  elapsed: 151, remaining: 227, progress: 0.4),
+            Track(title: "Paper Moons", artist: "The Quiet Hours feat. Ada Vale", art: cover(-2, RGB(40, 200, 220), RGB(20, 40, 120)),
+                  elapsed: 290, remaining: 24, progress: 0.92),
+        ]
+    }
+
     /// Made-up music for previews of the visualizer: a kick at 124 BPM, a
     /// moving spectrum and a waveform.
     public static func audio(time t: Double) -> AudioFeatures {

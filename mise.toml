@@ -23,6 +23,14 @@ run = [
   "open 'dist/Kontrol S5 Bridge.app'",
 ]
 
+[tasks.probe]
+description = "Build the app and (re)launch it with the SYSTEM ONE feed probe (logs to ~/Library/Logs/Kontrol S5 Bridge)"
+run = [
+  "bin/build-app",
+  "osascript -e 'quit app \"Kontrol S5 Bridge\"' 2>/dev/null; while pgrep -x KontrolS5 >/dev/null; do sleep 0.2; done",
+  "open 'dist/Kontrol S5 Bridge.app' --args -systemOne YES",
+]
+
 [tasks.ni-off]
 description = "Stop NI's hardware agent and keep it from starting"
 run = "bin/ni-agent disable"

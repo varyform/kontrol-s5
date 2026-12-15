@@ -46,6 +46,8 @@ public struct Page: Equatable, Sendable {
     /// Pads lit in djay's colours (cues, phrases) rather than on while active.
     public var colourPads: Bool { mode == .hotcue || mode == .sections }
     public var pads: [Pad]
+    /// The track from djay's SYSTEM ONE feed, when it's on.
+    public var track: Track?
 
     public struct Tempo: Equatable, Sendable {
         public var percent: Double
