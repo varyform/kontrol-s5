@@ -119,6 +119,7 @@ public enum PageRenderer {
 
         // Pads: two rows of four, as on the hardware.
         c.text(modeName(p), flush ? 10 : 6, flush ? 163 : 162, 13, t.muted)
+        if let track = p.track { drawSections(track, c, y: flush ? 163 : 162, right: flush ? 470 : 474) }
         drawPads(p, c)
     }
 

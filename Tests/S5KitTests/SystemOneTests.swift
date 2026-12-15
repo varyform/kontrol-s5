@@ -60,7 +60,7 @@ import Testing
         for (k, (_, state, side)) in SampleDecks.states().enumerated() {
             var page = Page(state, side)
             let without = PageRenderer.render(page, theme: .graphite)
-            page.track = tracks[k]
+            page.show(tracks[k])
             #expect(PageRenderer.render(page, theme: .graphite) != without)
             if let dir = ProcessInfo.processInfo.environment["S5_THEME_PREVIEW"] {
                 for theme in Theme.all {
@@ -72,5 +72,42 @@ import Testing
                 }
             }
         }
+    }
+}
+
+@Suite struct DeckFeedTests {
+    static func message(_ kind: UInt64, _ inner: [UInt8]) -> (UInt64, [(UInt64, SystemOne.Value)]) {
+        (kind, SystemOne.fields(inner)!)
+    }
+    static func double(_ field: UInt8, _ v: Double) -> [UInt8] {
+        [field << 3 | 1] + withUnsafeBytes(of: v.bitPattern.littleEndian, Array.init)
+    }
+    static func string(_ field: UInt8, _ s: String) -> [UInt8] { [field << 3 | 2, UInt8(s.utf8.count)] + Array(s.utf8) }
+
+    /// A 60-second track at 44.1 kHz and 120 BPM: a beat every 22050 samples.
+    @Test func countsBarsToTheNextCue() {
+        var feed = DeckFeed()
+        let length: [UInt8] = [0x28] + [0x80, 0xBE, 0xA1, 0x01]  // 2_646_000 samples
+        let anchor = { (sample: Double, beat: UInt8) -> [UInt8] in
+            let a = Self.double(1, sample) + [0x10, beat]
+            return [0x12, UInt8(a.count)] + a
+        }
+        for (kind, inner) in [
+            (70, Self.string(2, "Test")), (73, []),
+            (50, Self.string(2, "Test") + Self.double(4, 44100) + length),
+            (63, anchor(0, 0) + anchor(88200, 4)),
+            (64, [0x10, 0] + Self.double(3, 0) + Self.string(4, "Intro") + [0x28, 0x7F]),
+            (64, [0x10, 2] + Self.double(3, 22050 * 32) + Self.string(4, "Drop") + [0x28, 0x7F]),
+            (51, Self.double(2, 22050.0 * 2 / 2_646_000)),  // two beats in
+        ] as [(UInt64, [UInt8])] {
+            let (k, f) = Self.message(kind, inner)
+            _ = feed.apply(k, f)
+        }
+        let track = feed.track(1)
+        #expect(track?.section?.name == "Intro")
+        #expect(track?.next?.name == "Drop")
+        #expect(track?.beatsToNext == 30)
+        #expect(track?.cues[2]?.name == "Drop")
+        #expect(track?.remaining == 59)
     }
 }

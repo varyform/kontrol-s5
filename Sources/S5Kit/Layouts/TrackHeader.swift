@@ -36,4 +36,23 @@ extension PageRenderer {
             x += c.width(tag, 12, weight: .semibold) + 12
         }
     }
+
+    /// Along the line above the pads: the section playing, and the next one
+    /// with the bars (or, in the last bar, beats) until it, in its colour.
+    static func drawSections(_ track: Track, _ c: Canvas, y: Double, right: Double) {
+        let t = c.theme
+        var x = right
+        if let next = track.next, let beats = track.beatsToNext {
+            let count = beats > 4 ? "\((beats + 3) / 4) BARS" : beats == 1 ? "1 BEAT" : "\(beats) BEATS"
+            let color = beats <= 16 ? Canvas.shade(next.color, 0.25) : t.text
+            c.text(count, x, y, 13, color, .right, weight: .bold)
+            x -= c.width(count, 13, weight: .bold) + 5
+            let name = (next.name.isEmpty ? "NEXT CUE" : next.name.uppercased()) + " IN"
+            c.text(name, x, y, 13, t.muted, .right, weight: .semibold)
+            x -= c.width(name, 13, weight: .semibold) + 14
+        }
+        if let now = track.section, !now.name.isEmpty {
+            c.text(now.name.uppercased(), x, y, 13, now.color, .right, weight: .bold)
+        }
+    }
 }

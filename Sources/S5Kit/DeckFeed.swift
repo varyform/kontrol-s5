@@ -12,6 +12,18 @@ public struct Track: Equatable, Sendable {
     public var remaining: Int?
     /// How far it has played, 0...1, in steps fine enough for a screen-wide bar.
     public var progress: Double?
+    /// djay's hotcues by pad, named after the track's sections (Intro, Drop…).
+    public var cues: [Cue?] = Array(repeating: nil, count: 8)
+    /// The cue the playhead last passed, the next one and how many beats away it is.
+    public var section: Cue?
+    public var next: Cue?
+    public var beatsToNext: Int?
+
+    public struct Cue: Equatable, Sendable {
+        public var name: String
+        public var color: RGB
+        public init(name: String, color: RGB) { (self.name, self.color) = (name, color) }
+    }
 
     public init(title: String, artist: String, art: Art? = nil, elapsed: Int? = nil, remaining: Int? = nil,
                 progress: Double? = nil) {
@@ -40,9 +52,26 @@ public final class Art: Equatable, @unchecked Sendable {
 public struct DeckFeed: Sendable {
     struct Deck {
         var title = "", artist = ""
-        var seconds: Double?
+        var sampleRate = 0.0, samples = 0.0
+        var seconds: Double? { sampleRate > 0 && samples > 0 ? samples / sampleRate : nil }
         var position: Double?
         var art: Int?
+        var bpm: Double?
+        /// Hotcues by pad: where (in samples), named and coloured.
+        var cues: [Int: (at: Double, cue: Track.Cue)] = [:]
+        /// (sample, beat) anchors, in order.
+        var grid: [(sample: Double, beat: Double)] = []
+
+        /// The beat at `sample`, from the grid's anchors or, without one, the tempo.
+        func beat(_ sample: Double) -> Double? {
+            if grid.count >= 2 {
+                let i = max(1, min(grid.count - 1, grid.firstIndex { $0.sample > sample } ?? grid.count - 1))
+                let (a, b) = (grid[i - 1], grid[i])
+                return a.beat + (sample - a.sample) / (b.sample - a.sample) * (b.beat - a.beat)
+            }
+            guard let bpm, sampleRate > 0 else { return nil }
+            return sample / sampleRate * bpm / 60
+        }
     }
 
     private var decks: [Int: Deck] = [:]
@@ -59,8 +88,8 @@ public struct DeckFeed: Sendable {
         let deck = Int(value(1)?.int ?? 0) + 1
         switch kind {
         case 50:  // SetDeckTrackData
-            let rate = value(4)?.double ?? 0, samples = Double(value(5)?.int ?? 0)
-            decks[deck, default: Deck()].seconds = rate > 0 && samples > 0 ? samples / rate : nil
+            decks[deck, default: Deck()].sampleRate = value(4)?.double ?? 0
+            decks[deck, default: Deck()].samples = Double(value(5)?.int ?? 0)
             if let t = value(2)?.text { decks[deck, default: Deck()].title = t }
             if let a = value(3)?.text { decks[deck, default: Deck()].artist = a }
         case 70: decks[deck, default: Deck()].title = value(2)?.text ?? ""  // SetDeckTrackTitle
@@ -68,6 +97,22 @@ public struct DeckFeed: Sendable {
         case 51: decks[deck, default: Deck()].position = value(2)?.double ?? 0  // SetDeckPlayheadPosition
         case 56: decks[deck, default: Deck()].art = value(2).map { Int($0.int ?? 0) } ?? 0  // SetDeckAlbumArt
         case 55: decks[deck] = Deck()  // SetDeckCleared
+        case 73:  // SetDeckLoaded: a new track, whose cues and grid follow
+            decks[deck, default: Deck()].cues = [:]
+            decks[deck, default: Deck()].grid = []
+            decks[deck, default: Deck()].position = 0
+        case 52: decks[deck, default: Deck()].bpm = value(2)?.float.map(Double.init)  // SetDeckTempo
+        case 63:  // SetDeckBeatGrid
+            decks[deck, default: Deck()].grid = fields.filter { $0.0 == 2 }.compactMap { _, v -> (sample: Double, beat: Double)? in
+                guard case let .bytes(b) = v, let anchor = SystemOne.fields(b) else { return nil }
+                let beat = anchor.last { $0.0 == 2 }?.1.int.map { Double(Int32(truncatingIfNeeded: $0)) } ?? 0
+                return (anchor.last { $0.0 == 1 }?.1.double ?? 0, beat)
+            }.sorted { $0.sample < $1.sample }
+        case 64:  // SetDeckQuickCue
+            let pad = Int(value(2)?.int ?? 0), argb = value(5)?.int ?? 0
+            let color = RGB(UInt8(argb >> 16 & 0xFF), UInt8(argb >> 8 & 0xFF), UInt8(argb & 0xFF))
+            decks[deck, default: Deck()].cues[pad] = (value(3)?.double ?? 0, Track.Cue(name: value(4)?.text ?? "", color: color))
+        case 65: decks[deck, default: Deck()].cues[Int(value(2)?.int ?? 0)] = nil  // ClearDeckQuickCue
         case 90:  // SetAlbumArtImage
             let index = Int(value(1)?.int ?? 0)
             guard case let .bytes(jpeg) = value(2) else { return false }
@@ -87,6 +132,15 @@ public struct DeckFeed: Sendable {
             track.elapsed = Int(p * seconds)
             track.remaining = Int((seconds - p * seconds).rounded(.up))
             track.progress = (p * 960).rounded() / 960
+        }
+        for (pad, c) in d.cues where (0..<8).contains(pad) { track.cues[pad] = c.cue }
+        // The section the playhead is in and the next one, by where the cues sit.
+        let here = (d.position ?? 0) * d.samples
+        let ordered = d.cues.values.sorted { $0.at < $1.at }
+        track.section = ordered.last { $0.at <= here + 1 }?.cue
+        if let next = ordered.first(where: { $0.at > here + 1 }) {
+            track.next = next.cue
+            if let now = d.beat(here), let then = d.beat(next.at) { track.beatsToNext = max(1, Int((then - now - 0.001).rounded(.up))) }
         }
         return track
     }

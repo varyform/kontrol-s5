@@ -106,12 +106,20 @@ public enum SampleDecks {
             ctx.fillEllipse(in: CGRect(x: 36, y: 36, width: 8, height: 8))
             return ctx.makeImage().map { Art(id: id, image: $0) }
         }
-        return [
+        let intro = Track.Cue(name: "Intro", color: RGB(0, 126, 255)), build = Track.Cue(name: "Buildup", color: RGB(255, 150, 0))
+        let drop = Track.Cue(name: "Drop", color: RGB(106, 77, 255)), breakdown = Track.Cue(name: "Breakdown", color: RGB(255, 213, 0))
+        let outro = Track.Cue(name: "Outro", color: RGB(0, 126, 255))
+        var tracks = [
             Track(title: "Night Drive (Extended Mix)", artist: "Lumen Avenue", art: cover(-1, RGB(255, 120, 60), RGB(120, 30, 160)),
                   elapsed: 151, remaining: 227, progress: 0.4),
             Track(title: "Paper Moons", artist: "The Quiet Hours feat. Ada Vale", art: cover(-2, RGB(40, 200, 220), RGB(20, 40, 120)),
                   elapsed: 290, remaining: 24, progress: 0.92),
         ]
+        tracks[0].cues = [intro, build, drop, breakdown, build, drop, nil, outro]
+        (tracks[0].section, tracks[0].next, tracks[0].beatsToNext) = (build, drop, 30)
+        tracks[1].cues = [intro, drop, breakdown, drop, outro, nil, nil, nil]
+        (tracks[1].section, tracks[1].next, tracks[1].beatsToNext) = (drop, outro, 3)
+        return tracks
     }
 
     /// Made-up music for previews of the visualizer: a kick at 124 BPM, a

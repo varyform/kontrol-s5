@@ -54,6 +54,16 @@ public struct Page: Equatable, Sendable {
         public var range: Int
     }
 
+    /// Sets the track from djay's feed; hotcue pads take their cues' names and colours.
+    public mutating func show(_ track: Track?) {
+        self.track = track
+        guard let track, mode == .hotcue, !instantFX else { return }
+        for (k, cue) in track.cues.enumerated() {
+            guard let cue else { continue }
+            pads[k] = Pad(label: cue.name.isEmpty ? "\(k + 1)" : cue.name.uppercased(), color: cue.color, on: true)
+        }
+    }
+
     public init(_ st: BridgeState, _ side: Side) {
         let deck = st.deck(side)
         let i = UInt8(deck - 1)
