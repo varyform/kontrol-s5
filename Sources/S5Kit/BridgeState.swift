@@ -31,6 +31,11 @@ public struct BridgeState: Sendable {
     /// Brightness steps asked for on the S5 (the right deck's top-left screen
     /// button: +1 is a step darker, with Shift −1 a step brighter).
     public var brightnessSteps = 0
+    /// Each side's BROWSE knob: touched now, turns so far, and loads
+    /// (pushes) so far; the app shows the library while it's in use.
+    public var browseTouched = [false, false]
+    public var browseTurns = [0, 0]
+    public var browseLoads = [0, 0]
 
     public init() {}
 

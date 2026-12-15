@@ -12,6 +12,8 @@ extension Bridge {
     func onButton(_ name: String, _ pressed: Bool) {
         if let (side, control) = Self.split(name) {
             state.focus = side
+            if control == "browse_push", pressed, !state.shift[side.rawValue] { state.browseLoads[side.rawValue] += 1 }
+            if control == "back", pressed { state.browseTurns[side.rawValue] += 1 }
             deckButton(name, side, control, pressed)
         } else {
             mixerButton(name, pressed)

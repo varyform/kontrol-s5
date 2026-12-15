@@ -140,7 +140,8 @@ public struct DeckFeed: Sendable {
 
     private var decks: [Int: Deck] = [:]
     /// Album art by djay's cache index; a new image under an index gets a new id.
-    private var art: [Int: Art] = [:]
+    var art: [Int: Art] = [:]
+    public var library = Library()
     private var artCount = 0
     /// Our clock minus djay's, at the quickest delivery seen.
     private var clockOffset: Double?
@@ -157,10 +158,10 @@ public struct DeckFeed: Sendable {
         case 50:  // SetDeckTrackData
             decks[deck, default: Deck()].sampleRate = value(4)?.double ?? 0
             decks[deck, default: Deck()].samples = Double(value(5)?.int ?? 0)
-            if let t = value(2)?.text { decks[deck, default: Deck()].title = t }
-            if let a = value(3)?.text { decks[deck, default: Deck()].artist = a }
-        case 70: decks[deck, default: Deck()].title = value(2)?.text ?? ""  // SetDeckTrackTitle
-        case 71: decks[deck, default: Deck()].artist = value(2)?.text ?? ""  // SetDeckTrackArtist
+            if let t = value(2)?.text { decks[deck, default: Deck()].title = t.unescaped }
+            if let a = value(3)?.text { decks[deck, default: Deck()].artist = a.unescaped }
+        case 70: decks[deck, default: Deck()].title = (value(2)?.text ?? "").unescaped  // SetDeckTrackTitle
+        case 71: decks[deck, default: Deck()].artist = (value(2)?.text ?? "").unescaped  // SetDeckTrackArtist
         case 51:  // SetDeckPlayheadPosition
             let stamp = value(4)?.double.map { $0 / 1000 }  // djay's clock, in milliseconds
             decks[deck, default: Deck()].position = value(2)?.double ?? 0
@@ -206,7 +207,8 @@ public struct DeckFeed: Sendable {
             guard case let .bytes(jpeg) = value(2) else { return false }
             artCount += 1
             art[index] = Art(id: artCount, data: jpeg)
-        default: return false
+            if let image = art[index] { library.cover(index, image) }
+        default: return library.apply(kind, fields, art: art)
         }
         if [50, 62, 63, 64, 65, 73].contains(kind), var d = decks[deck] {
             artCount += 1

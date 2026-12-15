@@ -44,6 +44,7 @@ public enum PageRenderer {
     }
 
     static func draw(_ p: Page, _ c: Canvas) {
+        if let browser = p.browser { return drawBrowser(p, browser, c) }
         if let skin = c.theme.skin {
             switch skin {
             case .departures: return drawDepartures(p, c)

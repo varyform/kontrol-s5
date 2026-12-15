@@ -48,6 +48,8 @@ public struct Page: Equatable, Sendable {
     public var pads: [Pad]
     /// The track from djay's SYSTEM ONE feed, when it's on.
     public var track: Track?
+    /// djay's library, shown instead of the deck while BROWSE is in use.
+    public var browser: Browser?
 
     public struct Tempo: Equatable, Sendable {
         public var percent: Double

@@ -109,7 +109,8 @@ final class SystemOneProbe: @unchecked Sendable {
             answered = true
             write(SystemOne.describe(kind, fields))
             send(SystemOne.keepAlive(app: "Kontrol S5 Bridge", version: "probe"))
-            write("answered djay's hello")
+            send(SystemOne.deviceConfig(rows: Self.rows, covers: Self.covers))
+            write("answered djay's hello, asking for \(Self.rows) rows and \(Self.covers) covers")
             return
         case 51:
             // The playhead comes many times a second: once a second per deck is plenty.
@@ -145,6 +146,17 @@ final class SystemOneProbe: @unchecked Sendable {
     private func write(_ line: String) {
         let t = String(format: "%8.3f", Date().timeIntervalSince(started))
         log?.write(Data("\(t) \(line)\n".utf8))
+    }
+
+    static let rows: UInt64 = 120, covers: UInt64 = 120
+
+    /// Sends a message to djay, once it has said hello.
+    func request(_ body: [UInt8], _ note: String) {
+        queue.async { [self] in
+            guard answered else { return }
+            send(body)
+            write(note)
+        }
     }
 
     /// One SysEx body as SysEx7 universal MIDI packets.

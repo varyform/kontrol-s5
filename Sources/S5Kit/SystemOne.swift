@@ -88,6 +88,28 @@ public enum SystemOne {
     /// A whole message as one SysEx body (without F0 and F7): one fragment of one.
     public static func sysex(_ message: [UInt8]) -> [UInt8] { [0x70, 0, 0, 1, 0] + pack(message) }
 
+    static func varint(_ v: UInt64) -> [UInt8] {
+        var out: [UInt8] = [], v = v
+        while v >= 0x80 { out.append(UInt8(v & 0x7F) | 0x80); v >>= 7 }
+        return out + [UInt8(v)]
+    }
+
+    /// Message `kind` to djay, its fields given as (number, value) varints.
+    public static func message(_ kind: UInt64, _ fields: [(UInt64, UInt64)]) -> [UInt8] {
+        let body = fields.flatMap { varint($0.0 << 3) + varint($0.1) }
+        return sysex(varint(kind << 3 | 2) + varint(UInt64(body.count)) + body)
+    }
+
+    /// How much djay may keep on the device: playlist and track rows, album
+    /// art and icons. djay's own default holds 20 covers for 60 rows and
+    /// keeps swapping them, so covers flicker.
+    public static func deviceConfig(rows: UInt64, covers: UInt64) -> [UInt8] {
+        message(4, [(1, rows), (2, rows), (3, covers), (4, 64)])
+    }
+
+    /// Asks djay for the library's rows from `row` on.
+    public static func libraryViewport(_ row: Int) -> [UInt8] { message(81, [(1, UInt64(max(0, row)))]) }
+
     /// Our answer to djay's hello, after which it starts sending.
     public static func keepAlive(app: String, version: String) -> [UInt8] {
         func string(_ field: UInt8, _ s: String) -> [UInt8] { [field << 3 | 2, UInt8(s.utf8.count)] + Array(s.utf8) }

@@ -31,7 +31,8 @@ public final class Bridge {
         case let .button(name, pressed): onButton(name, pressed)
         case let .value(name, v): onValue(name, v)
         case let .encoder(name, delta): onEncoder(name, delta)
-        case .touch: break
+        case let .touch(name, touched):
+            if let (side, control) = Self.split(name), control == "browse_touch" { state.browseTouched[side.rawValue] = touched }
         }
     }
 
@@ -154,7 +155,9 @@ public final class Bridge {
             let deck = state.deck(side)
             let ch = state.shift[side.rawValue] ? Catalog.shiftChannel(deck) : Catalog.deckChannel(deck)
             switch control {
-            case "browse": sendRelative(ch, Catalog.CC.browse, delta)
+            case "browse":
+                state.browseTurns[side.rawValue] += 1
+                sendRelative(ch, Catalog.CC.browse, delta)
             case "loop_encoder": sendRelative(ch, Catalog.CC.loopSize, delta)
             default: sendRelative(Catalog.genericChannel, genericIndex(name), delta)
             }

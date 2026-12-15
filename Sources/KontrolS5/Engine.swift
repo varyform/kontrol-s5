@@ -75,6 +75,7 @@ final class Engine {
     /// djay's SYSTEM ONE feed (`-systemOne YES`, experimental) and what it says of the decks.
     @ObservationIgnored var systemOne: SystemOneProbe?
     @ObservationIgnored var feed = DeckFeed()
+    @ObservationIgnored var browseTimer = BrowseTimer()
     @ObservationIgnored private var bridge: Bridge?
     @ObservationIgnored private var decoder = InputDecoder()
     @ObservationIgnored private let screenWorker = ScreenWorker()
@@ -223,10 +224,17 @@ final class Engine {
         // Screens at about 30 frames a second.
         ticks += 1
         guard ticks % 2 == 0 else { return }
-        let pages = Side.allCases.map { side in
+        var pages = Side.allCases.map { side in
             var page = Page(bridge.state, side)
             page.show(feed.track(page.deck, at: ProcessInfo.processInfo.systemUptime))
+            if browsing(side, bridge.state) { page.browser = feed.browser(size: PageRenderer.browserRows) }
             return page
+        }
+        // The browser marks the other side's track and the keys that mix with it.
+        for i in pages.indices where pages[i].browser != nil {
+            let other = pages[1 - i]
+            pages[i].browser?.other = Browser.Other(deck: other.deck, title: other.track?.title, artist: other.track?.artist,
+                                                    key: other.key)
         }
         if pages != livePages { livePages = pages }
         if bridge.state.visualizer != visualizerOn {
