@@ -2,8 +2,8 @@ import AppKit
 import S5Kit
 import SwiftUI
 
-/// Along the window's foot: the S5, its screens, the MIDI port, djay and
-/// whether djay has the mapping.
+/// Along the window's foot: the S5, its screens, the MIDI port, djay (and
+/// whether it sends track info) and whether djay has the mapping.
 struct StatusBar: View {
     let engine: Engine
     /// Shows the mapping editor.
@@ -42,7 +42,11 @@ struct StatusBar: View {
         if let url = Engine.djayURL {
             Item(icon: Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable(),
                  state: engine.djayRunning ? .good : .waiting,
-                 text: engine.djayRunning ? "djay running" : "djay not running", help: url.path)
+                 text: !engine.djayRunning ? "djay not running"
+                     : engine.trackInfo && engine.feedConnected ? "djay sending track info" : "djay running",
+                 help: engine.trackInfo
+                     ? "\(url.path)\nTrack info, waveforms and the library come from djay's SYSTEM ONE feed."
+                     : url.path)
             if !engine.djayRunning {
                 Button("Open") { NSWorkspace.shared.openApplication(at: url, configuration: .init()) }
                     .buttonStyle(.link)

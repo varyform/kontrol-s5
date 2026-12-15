@@ -58,6 +58,9 @@ private struct Menu: View {
         Label(engine.controller, systemImage: "cable.connector")
         Label("Screens: \(engine.screens)", systemImage: "display.2")
         Label("MIDI: \(engine.midiStatus)", systemImage: "pianokeys")
+        if engine.trackInfo {
+            Label("Track info: \(engine.feedConnected ? "from djay" : "waiting for djay")", systemImage: "music.note.list")
+        }
         Divider()
         Button("Open Kontrol S5 Bridge…", systemImage: "macwindow") { AppWindow.show() }
             .keyboardShortcut(",")
@@ -74,6 +77,7 @@ private struct Menu: View {
         } label: {
             Label("Brightness", systemImage: "sun.max")
         }
+        Toggle("Track Info from djay", isOn: Binding(get: { engine.trackInfo }, set: { engine.trackInfo = $0 }))
         Divider()
         Toggle("Open at Login", isOn: $openAtLogin)
             .onChange(of: openAtLogin) { _, on in

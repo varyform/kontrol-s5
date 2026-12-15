@@ -54,7 +54,7 @@ mapping:
   directly.
 
 The menu also shows the connections and picks the screens' theme: Classic,
-Graphite, Carbon, Midnight, Studio, Arcade, Orbit, Radio, Spec, Commander,
+Graphite, Waveform, Carbon, Midnight, Studio, Arcade, Orbit, Radio, Spec, Commander,
 Matrix, Drummer, Departures, Receipt, Transit, Poster, Notebook or
 Cassette. Orbit has its own layout: the deck as a platter with the track's
 progress round its rim and the level inside, tempo on a pitch-fader scale.
@@ -79,6 +79,43 @@ dry/wet. djay doesn't tell controllers which effect is in a slot, the
 beat-jump size, or effect settings changed on the computer, so the screens
 can't show those; and since the knobs pick up djay's value before taking
 over, a knob's position can differ from djay's until it has.
+
+## Track info from djay
+
+![Both S5 screens: deck A in the Waveform theme, its waveform scrolling past the playhead, and deck B browsing djay's library with deck A's track and the keys that mix with it marked](docs/screens/djay-feed.webp)
+
+djay's MIDI mapping only sends numbers. But djay Pro 6 also drives the
+screens of Rane's SYSTEM ONE mixer, so the bridge opens a second MIDI port
+named like that mixer's, **Rane SYSTEM ONE Port 2**, and djay sends it what
+those screens show. Nothing changes in djay: no device to pick, the decks
+and audio stay as they are. **Track Info from djay** in the menu turns it
+off; the window's bar says "djay sending track info" while it's on.
+
+- **The track** on each deck screen: the cover with the deck letter, title,
+  artist, key and the time left (amber in the last 30 seconds, red in the
+  last 15). Play and pause are an icon, so pre-trigger's fast blink doesn't
+  shift the tags after it.
+- **Sections**: the HOTCUE pads are named after djay's sections (Intro,
+  Buildup, Drop…) in their colours, and the screen shows the section playing
+  and counts down to the next: DROP IN 8 BARS, then beats in the last four.
+- **The overview waveform**, coloured by section, with the part played
+  dimmed, the playhead and a tick for each cue.
+- **The Waveform theme**: djay's detailed waveform scrolling past the
+  playhead, about 7½ seconds across, with beat and bar lines and the cues;
+  tempo, loop and FX move into the header. It draws 30 times a second while
+  the deck plays.
+- **The library**: touching or turning BROWSE shows djay's list on that
+  side's screen, as long as the knob is touched and a few seconds after;
+  pushing it loads the track as before. Each row has its cover, title,
+  artist, key, BPM and length; played tracks are ticked. The track on the
+  other side's deck is marked with its letter, and keys that mix with its
+  key (the same, a step either way on the Camelot wheel, or its relative)
+  sit in a pill.
+
+The track, sections and overview show in the tiles themes (Classic,
+Graphite, Waveform, Carbon, Midnight, Studio, Arcade); the library shows in
+every theme. The library follows djay's single library view; its split view
+isn't read yet ([#1](https://github.com/varyform/kontrol-s5/issues/1)).
 
 ## Screens
 
@@ -134,7 +171,7 @@ any of these.
 | CUE | cue | go to start |
 | SYNC | sync | make sync master |
 | FLUX | slip on/off | slip while held |
-| BROWSE turn / push | scroll library / load to deck | sources / preview |
+| BROWSE turn / push | scroll library / load to deck (the screen shows the library while BROWSE is in use) | sources / preview |
 | ◀ (back) | library back | (same) |
 | LOOP turn / push | loop size / loop on/off | move loop / reloop |
 | Touchstrip | pitch bend (LEDs show track progress) | seek |
@@ -210,6 +247,8 @@ mise run ni-on     # let it run again (Traktor and Native Access need it)
   - What each S5 control does, for the mapping editor (checked against the
     bridge by a test), and djay's action list, read from the installed app.
   - LED and screen rendering.
+  - djay's SYSTEM ONE feed: its messages (`SystemOne`, the schema read from
+    djay's binary), the decks and library as it describes them.
   - The S5 screen frame format and NI's service messages.
 - `Sources/KontrolS5`: the app.
   - IOKit HID and CoreMIDI.
@@ -223,6 +262,10 @@ mise run ni-on     # let it run again (Traktor and Native Access need it)
 To see the raw controls, quit the app and run
 `"dist/Kontrol S5 Bridge.app/Contents/MacOS/KontrolS5" monitor`.
 `KontrolS5 mapping <file>` writes the djay mapping to a file.
+`mise run feed-log` relaunches the app logging djay's SYSTEM ONE feed to
+`~/Library/Logs/Kontrol S5 Bridge`, with covers and waveforms saved beside it
+(`-systemOneLog YES`). `bin/make-readme-animation` renders the README's
+animated screens.
 `bin/make-window-pictures` takes the README's screenshots of the window
 (`docs/screens/app-*.webp`) from the built app, putting its settings back
 afterwards.
@@ -243,6 +286,12 @@ screensaver.
   it uses no Encdr code.
 - [S4MK3-HID-MIDI-BRIDGE](https://github.com/jtoronto/S4MK3-HID-MIDI-BRIDGE)
   showed the approach and the djay outputs for the S4 MK3.
+- Talking to djay as a SYSTEM ONE: Kyle Awayan's
+  [djay-pro-bridge](https://github.com/kyleawayan/djay-pro-bridge) showed
+  the handshake and framing, and David Lane's
+  [s8-djay-bridge](https://github.com/DavidMrLane/s8-djay-bridge) showed it
+  could drive a Traktor's screens, waveforms and library. This app uses
+  neither's code.
 
 ## License
 

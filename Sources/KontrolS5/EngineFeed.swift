@@ -5,17 +5,36 @@ import S5Kit
 private let log = Logger(subsystem: "info.varyform.kontrols5", category: "system-one")
 
 extension Engine {
-    /// djay's SYSTEM ONE feed, for the track on each deck screen: on with
-    /// `-systemOne YES` while it's an experiment.
+    /// djay's SYSTEM ONE feed, for the track on each deck screen, when track info is on.
     func startSystemOne() {
-        guard SystemOneProbe.enabled else { return }
+        guard trackInfo, systemOne == nil, !Self.pictures else { return }
         do {
-            let probe = try SystemOneProbe { [weak self] kind, fields in _ = self?.feed.apply(kind, fields, at: ProcessInfo.processInfo.systemUptime) }
-            systemOne = probe
-            log.notice("SYSTEM ONE feed on; logging to \(probe.folder.path, privacy: .public)")
+            let port = try SystemOnePort { [weak self] kind, fields in
+                guard let self else { return }
+                feedHeard = ProcessInfo.processInfo.systemUptime
+                if !feedConnected { feedConnected = true }
+                _ = feed.apply(kind, fields, at: feedHeard)
+            }
+            systemOne = port
+            log.notice("SYSTEM ONE feed on\(port.folder.map { "; logging to \($0.path)" } ?? "", privacy: .public)")
         } catch {
             log.error("SYSTEM ONE feed: \(String(describing: error), privacy: .public)")
         }
+    }
+
+    /// djay says hello every second or so: quiet for longer, it's gone, and
+    /// what it said of the decks with it.
+    func checkFeed() {
+        guard feedConnected, !Self.pictures, ProcessInfo.processInfo.systemUptime - feedHeard > 3 else { return }
+        feedConnected = false
+        feed = DeckFeed()
+    }
+
+    /// Closes the port (djay then stops sending) and forgets what it said.
+    func stopSystemOne() {
+        systemOne = nil
+        feed = DeckFeed()
+        feedConnected = false
     }
 }
 

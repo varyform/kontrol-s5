@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+- The screens show what djay knows of each track, from the feed djay sends
+  Rane's SYSTEM ONE mixer: the bridge opens a second MIDI port named like
+  that mixer's (**Rane SYSTEM ONE Port 2**). Nothing changes in djay; **Track
+  Info from djay** in the menu turns it off.
+  - The tiles themes show the track: cover, title, artist, key and the time
+    left, amber in the last 30 seconds and red in the last 15. Play and
+    pause are an icon, so pre-trigger's blink no longer shifts the tags.
+  - The HOTCUE pads are named after djay's sections (Intro, Drop…), and the
+    screen shows the section playing with a countdown to the next.
+  - djay's overview waveform, coloured by section, with the playhead and the
+    cues, takes the level meter's place.
+  - A new **Waveform** theme scrolls djay's detailed waveform past the
+    playhead, with beat lines and the cues.
+  - Touching or turning BROWSE shows djay's library on that side's screen,
+    with covers, keys, BPM and lengths. The track on the other deck is
+    marked, and the keys that mix with it sit in a pill.
+- The window's bar says "djay sending track info" while the feed is on, and
+  the window's theme previews show sample tracks.
+
 ## 0.8.0 — 2026-12-11
 
 - The app updates itself from the GitHub releases (Sparkle): it checks once

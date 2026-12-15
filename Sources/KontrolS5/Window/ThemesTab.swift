@@ -136,8 +136,12 @@ enum ScreenPreviews {
     private static let epoch = Date()
 
     /// Deck A playing with hotcues on the left, deck B paused in SECTIONS on
-    /// the right, for when the S5 isn't there.
-    static let samples: [Page] = SampleDecks.states().map { Page($0.state, $0.side) }
+    /// the right, with tracks as djay's feed tells them, for when the S5 isn't there.
+    static let samples: [Page] = zip(SampleDecks.states(), SampleDecks.tracks()).map { sample, track in
+        var page = Page(sample.state, sample.side)
+        page.show(track)
+        return page
+    }
 
     /// Seconds since the app started, for animated previews.
     static func time(_ date: Date) -> Double { date.timeIntervalSince(epoch) }

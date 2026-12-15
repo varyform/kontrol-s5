@@ -37,6 +37,17 @@ final class Engine {
             sentLEDs = [:]
         }
     }
+    /// Track info, waveforms and the library from djay's SYSTEM ONE feed; on
+    /// unless turned off, remembered between launches.
+    var trackInfo = pictures || UserDefaults.standard.object(forKey: "trackInfo") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(trackInfo, forKey: "trackInfo")
+            if trackInfo { startSystemOne() } else { stopSystemOne() }
+        }
+    }
+    /// Whether djay is sending its feed, and when it last did (system uptime).
+    var feedConnected = pictures
+    @ObservationIgnored var feedHeard = 0.0
     private(set) var midiStatus = "starting" { didSet { log.notice("MIDI: \(self.midiStatus, privacy: .public)") } }
     var screenOptions = pictures ? ScreenOptions() : ScreenOptions.load() {
         didSet {
@@ -72,8 +83,8 @@ final class Engine {
 
     @ObservationIgnored private let hid = HIDController()
     @ObservationIgnored private var midi: VirtualMIDI?
-    /// djay's SYSTEM ONE feed (`-systemOne YES`, experimental) and what it says of the decks.
-    @ObservationIgnored var systemOne: SystemOneProbe?
+    /// djay's SYSTEM ONE feed and what it says of the decks.
+    @ObservationIgnored var systemOne: SystemOnePort?
     @ObservationIgnored var feed = DeckFeed()
     @ObservationIgnored var browseTimer = BrowseTimer()
     @ObservationIgnored private var bridge: Bridge?
@@ -204,6 +215,7 @@ final class Engine {
 
     private func tick() {
         settleMoved()
+        checkFeed()
         guard let bridge, hid.isConnected else { return }
         if bridge.state.brightnessSteps != brightnessSteps {
             // Darker on each press, round to full again; Shift goes back up and stops at full.
