@@ -26,11 +26,15 @@ extension PageRenderer {
         let room = 470 - max(keyWidth, 50) - 14 - 76
         c.text(c.clip(track.title, 19, room, weight: .semibold), 76, 6, 19, t.text, weight: .semibold)
         c.text(c.clip(track.artist, 14, room), 76, 29, 14, t.muted)
-        var tags: [(String, RGB)] = [p.playing ? ("PLAYING", t.positive) : ("PAUSED", t.muted)]
+        // Play state as an icon of fixed width, so pre-trigger's fast blink
+        // doesn't shift the tags after it.
+        // The tags' capitals are about 0.72 of their size tall, from their top.
+        playState(p.playing, 76, 48, 12 * 0.72, p.playing ? t.positive : t.muted, c)
+        var tags: [(String, RGB)] = []
         if p.master { tags.append(("MASTER", t.warning)) } else if p.synced { tags.append(("SYNC", t.positive)) }
         if p.neuralMix { tags.append(("NM", t.positive)) }
         if p.shift { tags.append(("SHIFT", t.warning)) }
-        var x = 76.0
+        var x = 76.0 + 9 + 10
         for (tag, color) in tags {
             c.text(tag, x, 48, 12, color, weight: .semibold)
             x += c.width(tag, 12, weight: .semibold) + 12
@@ -68,5 +72,24 @@ extension PageRenderer {
             c.fill(CGRect(x: mx - 1, y: r.minY, width: 2, height: 5), mark.color)
         }
         c.fill(CGRect(x: x.rounded() - 1, y: r.minY - 2, width: 2, height: r.height + 4), RGB(255, 255, 255))
+    }
+
+    /// ▶ playing or ❚❚ paused, `size` square with its top-left at (x, y).
+    static func playState(_ playing: Bool, _ x: Double, _ y: Double, _ size: Double, _ color: RGB, _ c: Canvas) {
+        let ctx = c.ctx
+        ctx.saveGState()
+        ctx.setFillColor(Canvas.color(color))
+        if playing {
+            ctx.move(to: CGPoint(x: x + size * 0.1, y: y))
+            ctx.addLine(to: CGPoint(x: x + size, y: y + size / 2))
+            ctx.addLine(to: CGPoint(x: x + size * 0.1, y: y + size))
+            ctx.closePath()
+            ctx.fillPath()
+        } else {
+            let bar = size * 0.32
+            ctx.fill(CGRect(x: x + size * 0.1, y: y, width: bar, height: size))
+            ctx.fill(CGRect(x: x + size * 0.9 - bar, y: y, width: bar, height: size))
+        }
+        ctx.restoreGState()
     }
 }
