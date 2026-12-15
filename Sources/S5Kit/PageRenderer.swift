@@ -89,10 +89,16 @@ public enum PageRenderer {
             c.text("KEY", 470, 52, 11, t.muted, .right)
         }
 
-        // Level meter; flush themes run everything below edge to edge.
+        // djay's overview waveform when the feed sends one, else the level
+        // meter; flush themes run everything below edge to edge.
         let flush = t.flush
-        c.meter(0, flush ? 64 : 68, W, 6, level: p.meter)
-        let tileY = flush ? 71 : 82, tileH = flush ? 87 : 74
+        let overview = p.track?.overview != nil
+        if let track = p.track, overview {
+            drawOverview(track, c, CGRect(x: flush ? 0 : 4, y: 67, width: flush ? Double(W) : Double(W) - 8, height: 20))
+        } else {
+            c.meter(0, flush ? 64 : 68, W, 6, level: p.meter)
+        }
+        let tileY = overview ? (flush ? 90 : 92) : flush ? 71 : 82, tileH = 158 - tileY - (flush ? 0 : 2)
         func tileX(_ k: Int) -> Int { flush ? k * 160 : 4 + k * 159 }
         let tileW = flush ? 159 : 154
 
@@ -114,8 +120,10 @@ public enum PageRenderer {
         c.panel(fx, tileY, flush ? W - fx : tileW, tileH, active: false)
         c.text("FX", Double(fx) + 10, Double(tileY) + 8, 13, p.fx ? t.text : t.muted)
         if let mix = p.wetDry { c.text("D/W \(mix)", Double(fx + tileW) - 10, Double(tileY) + 8, 13, t.muted, .right) }
-        c.fxSlots(flush ? CGRect(x: Double(fx) + 14, y: Double(tileY) + 34, width: 132, height: 42)
-                        : CGRect(x: 334, y: 110, width: 130, height: 36), p, on: t.positive, radius: Double(t.radius) / 2)
+        // Shorter tiles under the waveform take shorter slot buttons.
+        c.fxSlots(flush ? CGRect(x: Double(fx) + 14, y: Double(tileY) + (overview ? 26 : 34), width: 132, height: overview ? 34 : 42)
+                        : CGRect(x: 334, y: overview ? Double(tileY) + 26 : 110, width: 130, height: overview ? 30 : 36),
+                  p, on: t.positive, radius: Double(t.radius) / 2)
 
         // Pads: two rows of four, as on the hardware.
         c.text(modeName(p), flush ? 10 : 6, flush ? 163 : 162, 13, t.muted)

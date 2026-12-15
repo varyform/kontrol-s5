@@ -18,6 +18,15 @@ public struct Track: Equatable, Sendable {
     public var section: Cue?
     public var next: Cue?
     public var beatsToNext: Int?
+    /// djay's picture of the whole track, coloured by section, and where its cues sit (0...1).
+    public var overview: Art?
+    public var marks: [Mark] = []
+
+    public struct Mark: Equatable, Sendable {
+        public var at: Double
+        public var color: RGB
+        public init(at: Double, color: RGB) { (self.at, self.color) = (at, color) }
+    }
 
     public struct Cue: Equatable, Sendable {
         public var name: String
@@ -41,8 +50,9 @@ public final class Art: Equatable, @unchecked Sendable {
 
     public static func == (a: Art, b: Art) -> Bool { a.id == b.id }
 
-    convenience init?(id: Int, jpeg: [UInt8]) {
-        guard let source = CGImageSourceCreateWithData(Data(jpeg) as CFData, nil),
+    /// A JPEG or PNG.
+    convenience init?(id: Int, data: [UInt8]) {
+        guard let source = CGImageSourceCreateWithData(Data(data) as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
         self.init(id: id, image: image)
     }
@@ -57,6 +67,7 @@ public struct DeckFeed: Sendable {
         var position: Double?
         var art: Int?
         var bpm: Double?
+        var overview: Art?
         /// Hotcues by pad: where (in samples), named and coloured.
         var cues: [Int: (at: Double, cue: Track.Cue)] = [:]
         /// (sample, beat) anchors, in order.
@@ -100,7 +111,12 @@ public struct DeckFeed: Sendable {
         case 73:  // SetDeckLoaded: a new track, whose cues and grid follow
             decks[deck, default: Deck()].cues = [:]
             decks[deck, default: Deck()].grid = []
+            decks[deck, default: Deck()].overview = nil
             decks[deck, default: Deck()].position = 0
+        case 69:  // SetDeckOverviewWaveform
+            guard case let .bytes(png) = value(2) else { return false }
+            artCount += 1
+            decks[deck, default: Deck()].overview = Art(id: artCount, data: png)
         case 52: decks[deck, default: Deck()].bpm = value(2)?.float.map(Double.init)  // SetDeckTempo
         case 63:  // SetDeckBeatGrid
             decks[deck, default: Deck()].grid = fields.filter { $0.0 == 2 }.compactMap { _, v -> (sample: Double, beat: Double)? in
@@ -117,7 +133,7 @@ public struct DeckFeed: Sendable {
             let index = Int(value(1)?.int ?? 0)
             guard case let .bytes(jpeg) = value(2) else { return false }
             artCount += 1
-            art[index] = Art(id: artCount, jpeg: jpeg)
+            art[index] = Art(id: artCount, data: jpeg)
         default: return false
         }
         return true
@@ -134,6 +150,8 @@ public struct DeckFeed: Sendable {
             track.progress = (p * 960).rounded() / 960
         }
         for (pad, c) in d.cues where (0..<8).contains(pad) { track.cues[pad] = c.cue }
+        track.overview = d.overview
+        if d.samples > 0 { track.marks = d.cues.values.sorted { $0.at < $1.at }.map { Track.Mark(at: $0.at / d.samples, color: $0.cue.color) } }
         // The section the playhead is in and the next one, by where the cues sit.
         let here = (d.position ?? 0) * d.samples
         let ordered = d.cues.values.sorted { $0.at < $1.at }

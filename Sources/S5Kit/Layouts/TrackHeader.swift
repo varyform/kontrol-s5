@@ -55,4 +55,18 @@ extension PageRenderer {
             c.text(now.name.uppercased(), x, y, 13, now.color, .right, weight: .bold)
         }
     }
+
+    /// djay's whole-track waveform in `r`: the part played dimmed, the
+    /// playhead, and a tick in each cue's colour where it sits.
+    static func drawOverview(_ track: Track, _ c: Canvas, _ r: CGRect) {
+        c.fill(r, RGB(0, 0, 0), alpha: 0.55, radius: 2)
+        if let wave = track.overview { c.image(wave.image, r, radius: 2) }
+        let x = r.minX + r.width * (track.progress ?? 0)
+        c.fill(CGRect(x: r.minX, y: r.minY, width: x - r.minX, height: r.height), RGB(0, 0, 0), alpha: 0.5)
+        for mark in track.marks {
+            let mx = (r.minX + r.width * mark.at).rounded()
+            c.fill(CGRect(x: mx - 1, y: r.minY, width: 2, height: 5), mark.color)
+        }
+        c.fill(CGRect(x: x.rounded() - 1, y: r.minY - 2, width: 2, height: r.height + 4), RGB(255, 255, 255))
+    }
 }

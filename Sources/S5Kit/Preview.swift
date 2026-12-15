@@ -115,11 +115,33 @@ public enum SampleDecks {
             Track(title: "Paper Moons", artist: "The Quiet Hours feat. Ada Vale", art: cover(-2, RGB(40, 200, 220), RGB(20, 40, 120)),
                   elapsed: 290, remaining: 24, progress: 0.92),
         ]
+        for k in tracks.indices {
+            tracks[k].overview = overview(-10 - k, seed: k)
+            tracks[k].marks = [0.03, 0.2, 0.31, 0.52, 0.6, 0.72, 0.9].map { Track.Mark(at: $0, color: [intro, build, drop, breakdown][Int($0 * 37) % 4].color) }
+        }
         tracks[0].cues = [intro, build, drop, breakdown, build, drop, nil, outro]
         (tracks[0].section, tracks[0].next, tracks[0].beatsToNext) = (build, drop, 30)
         tracks[1].cues = [intro, drop, breakdown, drop, outro, nil, nil, nil]
         (tracks[1].section, tracks[1].next, tracks[1].beatsToNext) = (drop, outro, 3)
         return tracks
+    }
+
+    /// A made-up overview waveform in djay's style: bars coloured by section.
+    static func overview(_ id: Int, seed: Int) -> Art? {
+        let w = 760, h = 50
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let colors = [RGB(40, 110, 230), RGB(20, 150, 120), RGB(150, 70, 220), RGB(230, 140, 30)]
+        var rng = SplitMix(seed: UInt64(seed + 7))
+        for x in 0..<w {
+            let section = (x * 7 / w + seed) % colors.count
+            let level = 0.35 + 0.6 * Double(rng.next() % 1000) / 1000 * (x % 95 < 8 ? 0.4 : 1)
+            ctx.setFillColor(Canvas.color(colors[section]))
+            let bar = Double(h) * level
+            ctx.fill(CGRect(x: Double(x), y: (Double(h) - bar) / 2, width: 1, height: bar))
+        }
+        return ctx.makeImage().map { Art(id: id, image: $0) }
     }
 
     /// Made-up music for previews of the visualizer: a kick at 124 BPM, a
