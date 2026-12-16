@@ -30,7 +30,7 @@ extension PageRenderer {
         c.circle(16, 78, 4, p.playing ? t.positive : RGB(60, 58, 54))
         c.ctx.restoreGState()
         if p.shift { c.text("SHIFT", 12, 92, 8, RGB(245, 196, 49), weight: .bold, shadow: false, kern: 1) }
-        c.text("NO NAMES,", 468, 242, 8, RGB(140, 135, 124), .right, shadow: false)
+        if p.track == nil { c.text("NO NAMES,", 468, 242, 8, RGB(140, 135, 124), .right, shadow: false) }
         c.text("NO REFUNDS", 468, 254, 8, RGB(140, 135, 124), .right, shadow: false)
     }
 
@@ -51,9 +51,19 @@ extension PageRenderer {
             c.text(right, x1, y, size, ink, .right, weight: bold ? .bold : .regular, shadow: false)
         }
 
-        c.text("DJAY · DECK \(["A", "B", "C", "D"][p.deck - 1])", mid, top, 11, ink, .center, weight: .bold, shadow: false, kern: 2)
-        let tags = [modeName(p), stateWord(p), p.master ? "MASTER" : p.synced ? "SYNC" : nil, p.neuralMix ? "NM" : nil]
-        c.text(tags.compactMap { $0 }.joined(separator: " · "), mid, top + 15, 8, grey, .center, shadow: false)
+        let sync = [p.master ? "MASTER" : p.synced ? "SYNC" : nil, p.neuralMix ? "NM" : nil]
+        if let track = p.track {
+            // djay's track as the shop's name, the artist and tags under it.
+            c.text(c.clip(track.title.uppercased(), 11, x1 - x0, weight: .bold), mid, top, 11, ink, .center, weight: .bold,
+                   shadow: false)
+            let tags = sync.compactMap { $0 }.joined(separator: " · ")
+            let artist = c.clip(track.artist, 8, x1 - x0 - (tags.isEmpty ? 0 : c.width(" · " + tags, 8)))
+            c.text([artist, tags].filter { !$0.isEmpty }.joined(separator: " · "), mid, top + 15, 8, grey, .center, shadow: false)
+        } else {
+            c.text("DJAY · DECK \(["A", "B", "C", "D"][p.deck - 1])", mid, top, 11, ink, .center, weight: .bold, shadow: false, kern: 2)
+            let tags = [modeName(p), stateWord(p)] + sync
+            c.text(tags.compactMap { $0 }.joined(separator: " · "), mid, top + 15, 8, grey, .center, shadow: false)
+        }
         rule(top + 27)
 
         c.text("KEY", x0, top + 38, 9, ink, shadow: false)
@@ -103,7 +113,11 @@ extension PageRenderer {
 
         row(top + 177, "TOTAL D/W", p.wetDry ?? "--", size: 11)
         let played = p.progress ?? 0
-        c.text("PAID \(Int(played * 100))% OF TRACK", x0, top + 192, 8, grey, shadow: false)
+        if let elapsed = p.track?.elapsed, let left = p.track?.remaining {
+            c.text("PAID \(Track.clock(elapsed)) · \(Track.clock(left)) DUE", x0, top + 192, 8, grey, shadow: false)
+        } else {
+            c.text("PAID \(Int(played * 100))% OF TRACK", x0, top + 192, 8, grey, shadow: false)
+        }
         c.text("THANK YOU", x1, top + 192, 8, grey, .right, shadow: false)
 
         // The barcode: inked as far as the track has played.

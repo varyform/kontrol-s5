@@ -55,13 +55,31 @@ extension PageRenderer {
         ctx.setAlpha(0.82)
         c.gradientBox(panel, top: t.panel.top, bottom: t.panel.bottom, border: t.panelBorder, radius: 10, highlight: true)
         ctx.restoreGState()
-        c.text(["A", "B", "C", "D"][p.deck - 1], 20, 18, 40, t.text, weight: .bold)
-        let state = p.loaded == false ? "NO TRACK" : p.playing ? "PLAYING" : "PAUSED"
-        c.text(state, 58, 20, 15, p.playing ? t.positive : t.muted, weight: .bold)
+        let letter = ["A", "B", "C", "D"][p.deck - 1], key = p.key ?? "--"
         let tags = [p.master ? "MASTER" : p.synced ? "SYNC" : nil, p.neuralMix ? "NM" : nil].compactMap { $0 }
-        c.text(tags.joined(separator: " · "), 58, 42, 11, t.warning, weight: .semibold)
-        c.text(p.key ?? "--", 232, 16, 34, p.keyColor ?? t.text, .right, weight: .bold)
+            .joined(separator: " · ")
+        c.text(key, 232, 16, 34, p.keyColor ?? t.text, .right, weight: .bold)
         c.text("KEY", 232, 54, 9, t.muted, .right, weight: .semibold)
+        if let track = p.track {
+            // Like a video's page: the cover as the thumbnail, the title, and who made it.
+            if let art = track.art {
+                c.image(art.image, CGRect(x: 18, y: 16, width: 40, height: 40), radius: 6)
+                c.box(44, 42, 16, 16, t.text, radius: 4, solid: true)
+                c.text(letter, 52, 45, 11, t.panel.bottom, .center, weight: .bold, shadow: false)
+            } else {
+                c.text(letter, 20, 18, 40, t.text, weight: .bold)
+            }
+            let room = 232 - max(c.width(key, 34, weight: .bold), 30) - 10 - 66
+            c.text(c.clip(track.title, 14, room, weight: .bold), 66, 18, 14, t.text, weight: .bold)
+            c.text(c.clip(track.artist, 11, room, weight: .semibold), 66, 36, 11, t.muted, weight: .semibold)
+            playState(p.playing, 66, 52, 8, p.playing ? t.positive : t.muted, c)
+            c.text(tags, 80, 51, 10, t.warning, weight: .semibold)
+        } else {
+            c.text(letter, 20, 18, 40, t.text, weight: .bold)
+            let state = p.loaded == false ? "NO TRACK" : p.playing ? "PLAYING" : "PAUSED"
+            c.text(state, 58, 20, 15, p.playing ? t.positive : t.muted, weight: .bold)
+            c.text(tags, 58, 42, 11, t.warning, weight: .semibold)
+        }
         let rows: [(String, String, Bool)] = [
             (p.tempo.map { "TEMPO \u{B1}\($0.range)%" } ?? "TEMPO", p.tempo.map { String(format: "%+.1f%%", $0.percent) } ?? "--", false),
             ("LOOP", p.loopSize ?? "--", p.looping),
@@ -75,7 +93,11 @@ extension PageRenderer {
         c.fxSlots(CGRect(x: 52, y: 118, width: 84, height: 20), p, on: t.positive, radius: 4)
         if let mix = p.wetDry { c.text("D/W \(mix)", 232, 124, 10, t.muted, .right, weight: .semibold) }
         // YouTube's red progress bar.
-        let bar = CGRect(x: 20, y: 150, width: 212, height: 4)
+        let times = p.track.flatMap { t in t.elapsed.flatMap { e in t.remaining.map { (e, e + $0) } } }
+        let bar = CGRect(x: 20, y: times == nil ? 150 : 145, width: 212, height: 4)
+        if let (played, length) = times {
+            c.text("\(Track.clock(played)) / \(Track.clock(length))", 20, 155, 9, t.text, weight: .semibold)
+        }
         ctx.setFillColor(CGColor(gray: 1, alpha: 0.25))
         ctx.fill(bar)
         let done = bar.width * (p.progress ?? 0)

@@ -16,18 +16,22 @@ struct ReadmeAnimationTests {
     }
 
     /// `S5_README_FRAMES=<dir> swift test --filter writesReadmeFrames` writes
-    /// both screens in Orbit (deck A playing, B paused) as PNG frames, side by
+    /// both screens in Orbit with their tracks (deck A playing, B paused) as PNG frames, side by
     /// side as on the S5; `bin/make-readme-animation` turns them into WebP.
     @Test func writesReadmeFrames() throws {
         guard let dir = ProcessInfo.processInfo.environment["S5_README_FRAMES"] else { return }
-        let states = ThemeTests.sampleStates()
-        let right = shown(Page(states[1].1, states[1].2))
+        let states = ThemeTests.sampleStates(), tracks = SampleDecks.tracks()
+        var paused = Page(states[1].1, states[1].2)
+        paused.show(tracks[1])
+        let right = shown(paused)
         for f in 0..<Self.frames {
             var st = states[0].1
             st.feedback[Address(6, .cc, Catalog.Info.meter)] = Self.level(f)
             // The track creeps on; small enough that the jump back on looping is barely seen.
             st.feedback[Address(0, .cc, Catalog.Info.progress)] = UInt8(47 + 2 * f / Self.frames)
-            let left = shown(Page(st, states[0].2))
+            var playing = Page(st, states[0].2)
+            playing.show(tracks[0])
+            let left = shown(playing)
             try write(left, right, frame: f, to: dir)
         }
     }

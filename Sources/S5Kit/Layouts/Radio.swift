@@ -72,6 +72,12 @@ extension PageRenderer {
         }
         c.text("VU", face.midX, face.minY + 66, 17, ink, .center, weight: .bold)
         c.text(["A", "B", "C", "D"][p.deck - 1], face.minX + 9, face.maxY - 20, 14, ink, weight: .bold)
+        // djay's track printed on the face, where a maker's name would be.
+        if let track = p.track {
+            let room = face.width - 60
+            c.text(c.clip(track.title, 11, room, weight: .bold), face.midX, face.maxY - 30, 11, ink, .center, weight: .bold)
+            c.text(c.clip(track.artist, 9, room), face.midX, face.maxY - 15, 9, Canvas.shade(ink, 0.35), .center)
+        }
         // Needle, with a soft shadow on the face.
         let level = Double(p.meter) / 127
         let tip = point(level, radius + 6)
@@ -186,7 +192,11 @@ extension PageRenderer {
 
         // Track position: 0-100, like a frequency band.
         let lowY = r.minY + 46
-        c.text("TRACK", r.minX + 10, lowY - 2, 9, scaleColor, weight: .semibold)
+        if let (left, color) = timeLeft(p.track, amber, warning: amber, red: dialRed) {
+            c.text(left, r.minX + 10, lowY - 4, 11, color, weight: .bold)
+        } else {
+            c.text("TRACK", r.minX + 10, lowY - 2, 9, scaleColor, weight: .semibold)
+        }
         for k in 0...20 {
             let x = x0 + (x1 - x0) * Double(k) / 20
             let major = k % 4 == 0

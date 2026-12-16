@@ -119,7 +119,8 @@ public enum SampleDecks {
         ]
         for k in tracks.indices {
             tracks[k].overview = overview(-10 - k, seed: k)
-            tracks[k].marks = [0.03, 0.2, 0.31, 0.52, 0.6, 0.72, 0.9].map { Track.Mark(at: $0, color: [intro, build, drop, breakdown][Int($0 * 37) % 4].color) }
+            tracks[k].marks = zip([0.03, 0.2, 0.31, 0.52, 0.6, 0.72, 0.9], [intro, build, drop, breakdown, build, drop, outro])
+                .map { Track.Mark(at: $0, color: $1.color, name: $1.name) }
         }
         for k in tracks.indices {
             let centre = 20_000 + k * 7000

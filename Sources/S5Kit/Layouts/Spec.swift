@@ -63,6 +63,15 @@ extension PageRenderer {
             label(name, x + 1, 90, lit ? accent : t.muted, .left)
             x += max(c.width(value, size, weight: .light), c.width(name, 9, kern: 1.8)) + gap
         }
+        // djay's track in the room right of the numerals, the time left on the labels' line.
+        if let track = p.track {
+            let room = 456 - (x - gap + 18)
+            c.text(c.clip(track.title, 15, room), 456, 46, 15, t.text, .right)
+            c.text(c.clip(track.artist, 11, room), 456, 67, 11, t.muted, .right)
+            if let (left, color) = timeLeft(track, t.muted, warning: t.warning, format: { "\(Track.clock($0, minus: true)) LEFT" }) {
+                label(left, 456, 90, color, .right)
+            }
+        }
 
         // Dot grid: track position, then the level.
         let cols = 36, pitch = 11.0, dotSize = 8.0, gridX = 456 - Double(cols) * pitch + 3

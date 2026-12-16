@@ -19,9 +19,20 @@ extension PageRenderer {
             c.text(["A", "B", "C", "D"][p.deck - 1], 8, 10, 26, pen, weight: .bold, shadow: false)
         }
 
-        // State, sync, NM, and the key circled in red.
-        let state = p.loaded == false ? "no track" : p.playing ? "playing!" : "paused"
-        var x = c.runs([(state, pen, .bold)], 42, 18, 22) + 14
+        // State, or djay's track with its artist pencilled under; sync, NM,
+        // and the key circled in red.
+        let key = p.key ?? "--", kw = c.width(key, 28, weight: .bold)
+        var x: Double
+        if let track = p.track {
+            let tags = (p.master || p.synced ? c.width(p.master ? "master" : "sync", 16) + 28 : 0)
+                + (p.neuralMix ? c.width("NM", 16, weight: .bold) + 14 : 0) + (p.shift ? c.width("shift", 16, weight: .bold) : 0)
+            let title = c.clip(track.title, 20, 466 - kw - 40 - 42 - tags, weight: .bold)
+            x = c.runs([(title, pen, .bold)], 42, 16, 20) + 14
+            c.text(c.clip("by " + track.artist, 13, 300), 44, 38, 13, pencil, shadow: false)
+        } else {
+            let state = p.loaded == false ? "no track" : p.playing ? "playing!" : "paused"
+            x = c.runs([(state, pen, .bold)], 42, 18, 22) + 14
+        }
         if p.master || p.synced {
             x = c.runs([(p.master ? "master" : "sync", pen, .regular)], x, 22, 16) + 4
             ctx.setStrokeColor(Canvas.color(redPen))
@@ -41,7 +52,6 @@ extension PageRenderer {
             x += w + 14
         }
         if p.shift { c.text("shift", x, 22, 16, redPen, weight: .bold, shadow: false) }
-        let key = p.key ?? "--", kw = c.width(key, 28, weight: .bold)
         c.rotated(4, about: 440, 28) {
             c.text(key, 466 - 14, 18, 28, Canvas.shade(p.keyColor ?? pen, -0.2), .right, weight: .bold, shadow: false)
             scribble(CGRect(x: 466 - kw - 28, y: 8, width: kw + 28, height: 40), c, seed: 7, color: redPen, width: 2.5, loops: 2)
@@ -89,7 +99,8 @@ extension PageRenderer {
         ctx.addLine(to: CGPoint(x: px, y: 90))
         ctx.addLine(to: CGPoint(x: px + 7, y: 79))
         ctx.strokePath()
-        let here = "we're here (\(Int(progress * 100))%)", hw = c.width(here, 13)
+        let here = p.track?.remaining.map { "we're here, \(Track.clock($0)) to go" } ?? "we're here (\(Int(progress * 100))%)"
+        let hw = c.width(here, 13)
         let tally = Int((Double(p.meter) / 127 * 10).rounded())
         c.text(here, px + 16 + hw > 380 ? px - 14 - hw : px + 16, 76, 13, redPen, shadow: false)
         c.text("loud", 400, 76, 13, pencil, .right, shadow: false)

@@ -19,9 +19,8 @@ extension PageRenderer {
 
         let key = p.key ?? "--", keyWidth = c.width(key, 32, weight: .semibold)
         c.text(key, 470, 6, 32, p.keyColor ?? t.text, .right, weight: .semibold)
-        if let left = track.remaining {
-            let color = left <= 15 ? Palette.red : left <= 30 ? t.warning : t.text
-            c.text(Track.clock(left, minus: true), 470, 44, 15, color, .right, weight: .semibold)
+        if let (left, color) = timeLeft(track, t.text, warning: t.warning) {
+            c.text(left, 470, 44, 15, color, .right, weight: .semibold)
         }
 
         let room = 470 - max(keyWidth, 50) - 14 - 76
@@ -41,6 +40,14 @@ extension PageRenderer {
             c.text(tag, x, 48, 12, color, weight: .semibold)
             x += c.width(tag, 12, weight: .semibold) + 12
         }
+    }
+
+    /// The time left as "-3:47" in `color`, amber (`warning`) in the last 30
+    /// seconds and red in the last 15; nil until djay sends the length.
+    static func timeLeft(_ track: Track?, _ color: RGB, warning: RGB, red: RGB = Palette.red,
+                         format: (Int) -> String = { Track.clock($0, minus: true) }) -> (String, RGB)? {
+        guard let left = track?.remaining else { return nil }
+        return (format(left), left <= 15 ? red : left <= 30 ? warning : color)
     }
 
     /// Along the line above the pads: the section playing, and the next one

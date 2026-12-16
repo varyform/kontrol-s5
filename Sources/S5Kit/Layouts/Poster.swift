@@ -39,7 +39,20 @@ extension PageRenderer {
             c.text(tag, x + 6, 155.5, 11, fg, weight: .bold, shadow: false, kern: 0.5)
             x += w + 6
         }
-        c.text(modeName(p), x, 155.5, 11, black, weight: .bold, shadow: false, kern: 0.5)
+        if let track = p.track {
+            // The poster's small print: what's on and who by, and how long it runs.
+            var right = 430.0
+            if let (left, color) = timeLeft(track, black, warning: black, red: black) {
+                c.text(left, right, 155.5, 11, color, .right, weight: .bold, shadow: false)
+                right -= c.width(left, 11, weight: .bold) + 12
+            }
+            let title = c.clip(track.title, 11, right - x, weight: .bold)
+            c.text(title, x, 155.5, 11, black, weight: .bold, shadow: false)
+            let after = x + c.width(title, 11, weight: .bold) + 8
+            if right - after > 30 { c.text(c.clip(track.artist, 11, right - after), after, 155.5, 11, black, shadow: false) }
+        } else {
+            c.text(modeName(p), x, 155.5, 11, black, weight: .bold, shadow: false, kern: 0.5)
+        }
         c.fill(CGRect(x: 14, y: 180, width: 416, height: 2), black)
         let dot = 14 + 416 * (p.progress ?? 0)
         c.circle(dot, 181, 7, black)
@@ -58,7 +71,8 @@ extension PageRenderer {
             c.stroke(r, black, width: 2)
             let ink = pad.on ? Canvas.ink(on: pad.color) : black
             c.text("\(k + 1)", r.minX + 5, r.maxY - 5 - 26 * 0.72, 26, ink, weight: .bold, shadow: false)
-            if p.mode != .hotcue {
+            // Hotcues are numbered, unless djay's feed named them.
+            if p.mode != .hotcue || Int(pad.label) == nil {
                 let label = pad.short ?? pad.label
                 c.text(label, r.minX + 5, r.minY + 6, c.fit(label, 8, w - 10), ink, weight: .bold, shadow: false)
             }

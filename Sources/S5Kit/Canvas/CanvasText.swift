@@ -58,10 +58,10 @@ extension Canvas {
     }
 
     /// `s` cut short with "…" to fit `width` at `size`.
-    func clip(_ s: String, _ size: Double, _ width: Double, weight: Weight = .medium) -> String {
-        guard self.width(s, size, weight: weight) > width else { return s }
+    func clip(_ s: String, _ size: Double, _ width: Double, weight: Weight = .medium, face: String? = nil) -> String {
+        guard self.width(s, size, weight: weight, face: face) > width else { return s }
         var cut = Substring(s)
-        while !cut.isEmpty, self.width(cut.trimmingCharacters(in: .whitespaces) + "…", size, weight: weight) > width {
+        while !cut.isEmpty, self.width(cut.trimmingCharacters(in: .whitespaces) + "…", size, weight: weight, face: face) > width {
             cut = cut.dropLast()
         }
         return cut.trimmingCharacters(in: .whitespaces) + "…"

@@ -11,7 +11,7 @@ middle. It reads the S5 over HID and sends MIDI to djay on a virtual port
 called **Kontrol S5 Bridge**. It lights the LEDs and draws the screens from
 what djay sends back.
 
-![Both S5 screens in the Orbit theme: deck A playing with hotcues, its level pulsing, deck B paused in PHRASES mode](docs/screens/orbit-playing.webp)
+![Both S5 screens in the Orbit theme, each with its track from djay (cover, title, artist and time left): deck A playing with its hotcues named after the sections, its level pulsing, deck B paused in PHRASES mode](docs/screens/orbit-playing.webp)
 
 ## Requirements
 
@@ -112,9 +112,13 @@ off; the window's bar says "djay sending track info" while it's on.
   key (the same, a step either way on the Camelot wheel, or its relative)
   sit in a pill.
 
-The track, sections and overview show in the tiles themes (Classic,
-Graphite, Waveform, Carbon, Midnight, Studio, Arcade); the library shows in
-every theme. The library follows djay's single library view; its split view
+The tiles themes (Classic, Graphite, Waveform, Carbon, Midnight, Studio,
+Arcade) show all of it. The other themes show the track in their own way:
+the title, artist and time left, and the cover where there's room (Orbit's
+platter, Drummer's panel). Commander types the title on its command line,
+Receipt prints it as the shop's name, Departures flips it onto the board,
+Radio prints it on the VU meter, and Transit's stops are the track's cues.
+The library shows in every theme. It follows djay's single library view; its split view
 isn't read yet ([#1](https://github.com/varyform/kontrol-s5/issues/1)).
 
 ## Screens

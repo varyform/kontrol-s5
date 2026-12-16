@@ -24,13 +24,25 @@ extension PageRenderer {
         for y in stride(from: card.minY + 15, to: card.maxY, by: 16) { c.fill(CGRect(x: card.minX, y: y, width: card.width, height: 1), RGB(217, 205, 176)) }
         c.text(letter, 40, 26, 40, labelInk, shadow: false, face: marker)
         let state = p.loaded == false ? "no tape" : p.playing ? "now playing" : "paused"
-        let keyInk = Canvas.shade(p.keyColor ?? labelInk, -0.3)
-        c.runs([("\(state) · ", labelInk, .regular), (p.key ?? "--", keyInk, .regular),
-                (" · \(tempoText(p))" + (p.tempo.map { " (±\($0.range))" } ?? ""), labelInk, .regular)], 82, 26, 14, face: marker)
+        let keyInk = Canvas.shade(p.keyColor ?? labelInk, -0.3), pencil = RGB(106, 95, 76)
+        let tempo = " · \(tempoText(p))" + (p.tempo.map { " (±\($0.range))" } ?? "")
         let loop = p.loopSize.map { "loop \($0)" + (p.looping ? "!" : "") } ?? "no loop"
         let fx = fxList(p, " + ").map { "fx \($0)" + (p.fx ? "" : " (off)") } ?? "no fx"
-        c.runs([("\(loop) · \(fx)" + (p.wetDry.map { " · wet \($0)" } ?? ""), labelInk, .regular)], 82, 42, 14, face: marker)
-        c.runs([("side \(letter) · \(modeName(p).lowercased())", RGB(106, 95, 76), .regular)], 82, 59, 11, face: marker)
+        let settings = "\(loop) · \(fx)" + (p.wetDry.map { " · wet \($0)" } ?? "")
+        let side = "side \(letter) · \(modeName(p).lowercased())"
+        if let track = p.track {
+            // A mixtape's label: the track and who it's by, the settings in small.
+            let room = (p.key == nil ? 440 : 392) - 82.0
+            c.text(c.clip(track.title, 14, room, face: marker), 82, 26, 14, labelInk, shadow: false, face: marker)
+            c.runs([(c.clip(track.artist, 14, room - c.width(tempo, 14, face: marker), face: marker), labelInk, .regular), (tempo, pencil, .regular)],
+                   82, 42, 14, face: marker)
+            c.runs([(c.clip("\(side) · \(settings)", 11, room, face: marker), pencil, .regular)], 82, 59, 11, face: marker)
+        } else {
+            c.runs([("\(state) · ", labelInk, .regular), (p.key ?? "--", keyInk, .regular), (tempo, labelInk, .regular)],
+                   82, 26, 14, face: marker)
+            c.runs([(settings, labelInk, .regular)], 82, 42, 14, face: marker)
+            c.runs([(side, pencil, .regular)], 82, 59, 11, face: marker)
+        }
         if let key = p.key {
             let badge = p.keyColor ?? labelInk, w = c.width(key, 22, face: marker) + 16
             c.rotated(5, about: 418, 44) {
@@ -56,7 +68,8 @@ extension PageRenderer {
         }
         ctx.restoreGState()
         c.stroke(window, RGB(74, 69, 62), width: 2, radius: 29)
-        c.text("\(Int(progress * 100))%", 240, 96, 8, t.muted, .center, shadow: false)
+        let counter = timeLeft(p.track, t.muted, warning: t.warning, red: RGB(229, 57, 53)) ?? ("\(Int(progress * 100))%", t.muted)
+        c.text(counter.0, 240, 96, 8, counter.1, .center, shadow: false)
 
         // Badges on the left, the VU ladder on the right.
         if p.neuralMix {

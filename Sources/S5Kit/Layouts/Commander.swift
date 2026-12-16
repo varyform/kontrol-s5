@@ -98,7 +98,13 @@ extension PageRenderer {
         }
         info(3, "Key", p.key ?? "--", p.keyColor.map(VGA.nearest) ?? VGA.white)
         info(4, "Tempo", p.tempo.map { String(format: "%+.1f%%", $0.percent) } ?? "--")
-        info(5, "Range", p.tempo.map { "\u{B1}\($0.range)%" } ?? "--")
+        // With djay's track, the time left and the artist take the range's and FX parameters' rows.
+        let track = p.track
+        if let (left, color) = timeLeft(track, VGA.white, warning: VGA.yellow, red: VGA.bright[0]) {
+            info(5, "Left", left, color)
+        } else {
+            info(5, "Range", p.tempo.map { "\u{B1}\($0.range)%" } ?? "--")
+        }
         info(6, "Loop", p.loopSize.map { "\($0) beats" } ?? "off", p.looping ? VGA.yellow : VGA.white)
         put("FX", split + 2, 7, line)
         for k in 0..<3 {
@@ -110,7 +116,12 @@ extension PageRenderer {
         info(9, "State", p.loaded == false ? "NO TRACK" : p.playing ? "PLAYING" : "PAUSED", p.playing ? VGA.yellow : VGA.white)
         // Where the S5's FX knobs put each slot's parameter (the Shift
         // button's own light shows Shift).
-        info(10, "Params", p.fxParameters.map { $0.map { "\(Int(($0 * 100).rounded()))" } ?? "--" }.joined(separator: " "))
+        if let track {
+            let room = cols - 2 - (split + 2) - 8
+            info(10, "Artist", track.artist.count > room ? track.artist.prefix(room - 1) + "…" : track.artist)
+        } else {
+            info(10, "Params", p.fxParameters.map { $0.map { "\(Int(($0 * 100).rounded()))" } ?? "--" }.joined(separator: " "))
+        }
 
         // Position and level as shaded bars: █ done, ░ to go.
         let barCol = 7, barWidth = cols - 2 - barCol - 5
@@ -126,7 +137,11 @@ extension PageRenderer {
         // Command line.
         fill(cell(0, 15, cols), VGA.black)
         let prompt = "\(letter):\\DJAY>"
-        let command = p.loaded == false ? "" : p.playing ? "play" : "pause"
+        var command = p.loaded == false ? "" : p.playing ? "play" : "pause"
+        if let track, !command.isEmpty {
+            let room = cols - 1 - prompt.count - command.count - 3
+            command += " \"\(track.title.count > room ? track.title.prefix(room - 1) + "…" : track.title)\""
+        }
         put(prompt, 0, 15, VGA.grey)
         put(command, prompt.count, 15, VGA.grey)
         fill(CGRect(x: (prompt.count + command.count) * 8, y: 15 * 16 + 13, width: 8, height: 2), VGA.grey)

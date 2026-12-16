@@ -20,11 +20,23 @@ extension PageRenderer {
             c.text(p.key ?? "--", 470, 6, 44, pale, .right, weight: .bold, shadow: false)
         }
         let state = p.loaded == false ? "NO SIGNAL" : p.playing ? "PLAYING" : "PAUSED"
-        c.text("STATUS: \(state)\(p.master ? "  //  MASTER" : p.synced ? "  //  SYNC" : "")\(p.neuralMix ? "  //  NM" : "")", 10, 34, mono, p.playing ? green : dim,
-               weight: .medium, shadow: false)
+        let status = "STATUS: \(state)\(p.master ? "  //  MASTER" : p.synced ? "  //  SYNC" : "")\(p.neuralMix ? "  //  NM" : "")"
+        c.text(status, 10, 34, mono, p.playing ? green : dim, weight: .medium, shadow: false)
+        // The time left as a countdown, flashing white in the last 30 seconds.
+        if let (left, color) = timeLeft(p.track, dim, warning: pale, red: pale,
+                                        format: { String(format: "T-%02d:%02d", $0 / 60, $0 % 60) }) {
+            let x = 10 + c.width(status, mono, weight: .medium) + 14
+            c.text("//", x, 34, mono, dim, weight: .medium, shadow: false)
+            if color == pale { glow { c.text(left, x + 20, 34, mono, pale, weight: .bold, shadow: false) } } else {
+                c.text(left, x + 20, 34, mono, p.playing ? green : dim, weight: .medium, shadow: false)
+            }
+        }
 
-        // Terminal lines.
-        let lines: [(String, String, Bool)] = [
+        // Terminal lines: djay's track first when the feed sends one.
+        let track: [(String, String, Bool)] = p.track.map {
+            [("track", c.clip($0.title, mono, 206, weight: .bold), true), ("artist", c.clip($0.artist, mono, 206, weight: .medium), false)]
+        } ?? []
+        let lines: [(String, String, Bool)] = track + [
             ("tempo", p.tempo.map { String(format: "%+.1f%%  [range \u{B1}%d]", $0.percent, $0.range) } ?? "--", false),
             ("loop", p.loopSize.map { "\($0)\(p.looping ? "  [ACTIVE]" : "")" } ?? "off", p.looping),
             ("fx", (0..<3).map { p.fxSlots[$0] ? "[\($0 + 1)]" : "[ ]" }.joined(separator: " ")
@@ -33,7 +45,7 @@ extension PageRenderer {
             ("mode", modeName(p).lowercased(), false),
         ]
         for (k, (name, value, hot)) in lines.enumerated() {
-            let y = 58 + Double(k) * 18
+            let y = track.isEmpty ? 58 + Double(k) * 18 : 54 + Double(k) * 15
             c.text(">", 10, y, mono, dim, weight: .medium, shadow: false)
             c.text(name.padding(toLength: 6, withPad: " ", startingAt: 0), 24, y, mono, dim, weight: .medium, shadow: false)
             if hot { glow { c.text(value, 84, y, mono, green, weight: .bold, shadow: false) } } else {

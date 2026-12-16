@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- djay's track shows in every theme, not only the tiles ones, each in its
+  own way: the title, artist and time left, and the cover where there's room
+  for one (Orbit's platter, Drummer's panel). Commander types the title on
+  its command line, Receipt prints it as the shop's name, Departures flips
+  it onto the board, and Transit's stops are the track's cues.
+
 ## 0.9.0 — 2026-12-15
 
 - The screens show what djay knows of each track, from the feed djay sends

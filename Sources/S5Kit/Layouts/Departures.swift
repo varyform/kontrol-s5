@@ -13,14 +13,32 @@ extension PageRenderer {
         let letter = ["A", "B", "C", "D"][p.deck - 1]
         let lw = flap(letter, 10, 8, 26, RGB(11, 11, 12), c, tile: t.text)
         let x0 = 10 + lw + 10
-        c.text("DEPARTURES · DECK \(letter) · \(modeName(p))", x0, 10, 8, t.muted, shadow: false, kern: 2)
-        var x = x0 + flap(stateWord(p), x0, 21, 14, p.playing ? t.positive : p.loaded == false ? t.muted : t.text, c) + 6
-        for (tag, color) in [(p.master ? "MASTER" : p.synced ? "SYNC" : nil, t.text), (p.neuralMix ? "NM" : nil, cyan),
-                             (p.shift ? "SHIFT" : nil, t.warning)] {
-            guard let tag else { continue }
-            x += flap(tag, x, 24, 11, color, c) + 6
-        }
         let key = p.key ?? "--"
+        let tags = [(p.master ? "MASTER" : p.synced ? "SYNC" : nil, t.text), (p.neuralMix ? "NM" : nil, cyan),
+                    (p.shift ? "SHIFT" : nil, t.warning)].compactMap { tag, color in tag.map { ($0, color) } }
+        var x = x0
+        if let track = p.track {
+            // djay's track as the destination: the title on the flaps, in
+            // green while it plays; the artist and the time left above.
+            let small = [(track.artist.uppercased(), t.muted)] + (timeLeft(track, t.text, warning: t.warning, format: {
+                "DEPARTS IN " + Track.clock($0)
+            }).map { [($0.0, $0.1)] } ?? [])
+            var sx = x0
+            for (k, (s, color)) in small.enumerated() {
+                let s = k == 0 ? c.clip(s, 8, 250) + " · " : s
+                c.text(s, sx, 10, 8, color, shadow: false, kern: 2)
+                sx += c.width(s, 8, kern: 2)
+            }
+            let tagsW = tags.reduce(0) { $0 + flapWidth($1.0, 11, c) + 6 }
+            let room = Int((470 - flapWidth(key, 24, c) - 12 - x0 - tagsW) / tileWidth(12, c))
+            let title = track.title.uppercased()
+            x += flap(title.count > room ? title.prefix(room - 1) + "…" : title, x0, 22, 12,
+                      p.playing ? t.positive : t.text, c) + 6
+        } else {
+            c.text("DEPARTURES · DECK \(letter) · \(modeName(p))", x0, 10, 8, t.muted, shadow: false, kern: 2)
+            x += flap(stateWord(p), x0, 21, 14, p.playing ? t.positive : p.loaded == false ? t.muted : t.text, c) + 6
+        }
+        for (tag, color) in tags { x += flap(tag, x, 24, 11, color, c) + 6 }
         c.text("GATE", 470, 10, 8, t.muted, .right, shadow: false, kern: 2)
         _ = flap(key, 470 - flapWidth(key, 24, c), 18, 24, p.keyColor ?? t.text, c)
 

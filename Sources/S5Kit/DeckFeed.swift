@@ -43,7 +43,9 @@ public struct Track: Equatable, Sendable {
     public struct Mark: Equatable, Sendable {
         public var at: Double
         public var color: RGB
-        public init(at: Double, color: RGB) { (self.at, self.color) = (at, color) }
+        /// The cue's name, as on its pad ("Drop"), or empty.
+        public var name: String
+        public init(at: Double, color: RGB, name: String = "") { (self.at, self.color, self.name) = (at, color, name) }
     }
 
     public struct Cue: Equatable, Sendable {
@@ -250,7 +252,9 @@ public struct DeckFeed: Sendable {
                                         perSecond: d.velocity * Wave.pointsPerSecond, at: at)
             track.advance(to: now)
         }
-        if d.samples > 0 { track.marks = d.cues.values.sorted { $0.at < $1.at }.map { Track.Mark(at: $0.at / d.samples, color: $0.cue.color) } }
+        if d.samples > 0 { track.marks = d.cues.values.sorted { $0.at < $1.at }.map {
+            Track.Mark(at: $0.at / d.samples, color: $0.cue.color, name: $0.cue.name)
+        } }
         // The section the playhead is in and the next one, by where the cues sit.
         let here = (d.position ?? 0) * d.samples
         let ordered = d.cues.values.sorted { $0.at < $1.at }

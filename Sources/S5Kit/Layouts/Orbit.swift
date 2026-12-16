@@ -36,23 +36,44 @@ extension PageRenderer {
                    k < lit ? color : Canvas.shade(color, -0.84), glow: k < lit && f > 0.72)
         }
 
-        // Centre: deck letter and pad mode.
-        c.text(["A", "B", "C", "D"][p.deck - 1], cx, cy - 30, 50, Palette.deck(p.deck), .center, weight: .bold)
+        // Centre: the cover as the record's label, or the deck letter; the pad mode.
+        let letter = ["A", "B", "C", "D"][p.deck - 1]
+        if let art = p.track?.art {
+            let r = 26.0, ay = cy - 6
+            c.image(art.image, CGRect(x: cx - r, y: ay - r, width: 2 * r, height: 2 * r), radius: r)
+            c.disc(cx + 20, ay + 20, 10, inner: Palette.deck(p.deck), outer: Palette.deck(p.deck), border: nil)
+            c.text(letter, cx + 20, ay + 14, 12, Palette.background, .center, weight: .bold, shadow: false)
+        } else {
+            c.text(letter, cx, cy - 30, 50, Palette.deck(p.deck), .center, weight: .bold)
+        }
         c.text(modeName(p), cx, cy + 28, 10, t.muted, .center, weight: .semibold)
 
         // Right column.
         let x0 = 186.0, x1 = 474.0
-        let state: (String, RGB) = p.loaded == false ? ("NO TRACK", t.muted)
-            : p.playing ? ("PLAYING", t.positive) : ("PAUSED", t.text)
-        c.text(state.0, x0, 10, 22, state.1, weight: .bold)
+        let key = p.key ?? "--"
+        c.text(key, x1, 6, 40, p.keyColor ?? t.text, .right, weight: .semibold)
         var tags: [(String, RGB)] = []
         if p.master { tags.append(("MASTER", t.warning)) } else if p.synced { tags.append(("SYNC", t.positive)) }
         if p.neuralMix { tags.append(("NM", t.positive)) }
         if p.shift { tags.append(("SHIFT", RGB(255, 210, 90))) }
         var x = x0
-        for (tag, color) in tags { x += c.pill(tag, x, 40, color) + 6 }
-        c.text(p.key ?? "--", x1, 6, 40, p.keyColor ?? t.text, .right, weight: .semibold)
-        c.text("KEY", x1, 50, 10, t.muted, .right, weight: .semibold)
+        if let track = p.track {
+            // The title and artist where the play state was; the state as an icon before the tags.
+            let room = x1 - max(c.width(key, 40, weight: .semibold), 54) - 12 - x0
+            c.text(c.clip(track.title, 18, room, weight: .bold), x0, 8, 18, t.text, weight: .bold)
+            c.text(c.clip(track.artist, 13, room), x0, 30, 13, t.muted)
+            playState(p.playing, x0 + 1, 50, 10, p.playing ? t.positive : t.muted, c)
+            x += 18
+            if let (left, color) = timeLeft(track, t.text, warning: RGB(255, 210, 90)) {
+                c.text(left, x1, 50, 12, color, .right, weight: .bold)
+            }
+        } else {
+            let state: (String, RGB) = p.loaded == false ? ("NO TRACK", t.muted)
+                : p.playing ? ("PLAYING", t.positive) : ("PAUSED", t.text)
+            c.text(state.0, x0, 10, 22, state.1, weight: .bold)
+            c.text("KEY", x1, 50, 10, t.muted, .right, weight: .semibold)
+        }
+        for (tag, color) in tags { x += c.pill(tag, x, p.track == nil ? 40 : 46, color) + 6 }
 
         // Tempo on a pitch-fader scale, centre is 0%.
         let scaleY = 112.0
