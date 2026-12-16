@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 — 2026-12-16
 
 - djay's track shows in every theme, not only the tiles ones, each in its
   own way: the title, artist and time left, and the cover where there's room
