@@ -24,9 +24,10 @@ public struct Theme: Identifiable, Equatable, Sendable {
     /// `matrix` is green code raining down a black screen.
     /// `drummer` is a drummer's studio: wood-slat wall, drums for pads, and a
     /// tiny bearded drummer playing as hard as the deck is loud.
+    /// `bulldozer` is after Traktor's own S5 screen (`Bulldozer.swift`).
     /// The rest are in `Skins.swift`: a departures board, a till receipt, a
     /// metro line, a poster, a notebook and a cassette.
-    public enum Layout: Sendable { case tiles, orbit, radio, spec, commander, matrix, drummer, waveform }
+    public enum Layout: Sendable { case tiles, orbit, radio, spec, commander, matrix, drummer, waveform, bulldozer }
     public enum SkinLayout: Sendable { case departures, receipt, transit, poster, notebook, cassette }
     public enum PadStyle: Sendable { case flat, bevel, glow }
     public enum MeterStyle: Sendable { case bar, segments }
@@ -65,7 +66,7 @@ public struct Theme: Identifiable, Equatable, Sendable {
     public static func == (a: Theme, b: Theme) -> Bool { a.id == b.id }
 
     /// Whether a playing track's waveform scrolls, so its screen redraws every frame.
-    public var scrolls: Bool { layout == .waveform }
+    public var scrolls: Bool { layout == .waveform || layout == .bulldozer }
 
     public static let classic = Theme(
         id: "classic", name: "Classic", flush: true,
@@ -208,7 +209,7 @@ public struct Theme: Identifiable, Equatable, Sendable {
         padStyle: .bevel, meter: .segments, font: .standard, textShadow: true, dither: false)
 
     public static let all: [Theme] = [.classic, .graphite, .waveform, .carbon, .midnight, .studio, .arcade, .orbit, .radio, .spec,
-                                      .commander, .matrix, .drummer, .departures, .receipt, .transit, .poster,
+                                      .commander, .matrix, .drummer, .bulldozer, .departures, .receipt, .transit, .poster,
                                       .notebook, .cassette]
 
     /// Ids themes were saved under before they were renamed.

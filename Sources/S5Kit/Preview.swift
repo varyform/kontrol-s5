@@ -120,12 +120,17 @@ public enum SampleDecks {
         for k in tracks.indices {
             tracks[k].overview = overview(-10 - k, seed: k)
             tracks[k].marks = zip([0.03, 0.2, 0.31, 0.52, 0.6, 0.72, 0.9], [intro, build, drop, breakdown, build, drop, outro])
-                .map { Track.Mark(at: $0, color: $1.color, name: $1.name) }
+                .enumerated().map { Track.Mark(at: $1.0, color: $1.1.color, name: $1.1.name, pad: $0 == 6 ? 7 : $0) }
         }
         for k in tracks.indices {
             let centre = 20_000 + k * 7000
-            tracks[k].wave = wave(-20 - k, around: centre, cues: [(Double(centre) + 155 * 6, [drop, outro][k].color)])
+            tracks[k].wave = wave(-20 - k, around: centre, cues: [(Double(centre) + 155 * 6, [drop, outro][k].color, [2, 4][k])])
             tracks[k].wavePoint = centre
+            // Where the playhead stands still, so the time left has its milliseconds.
+            tracks[k].motion = Track.Motion(point: Double(centre), perSecond: 0, at: 0)
+            tracks[k].length = Double(centre) / Wave.pointsPerSecond + Double(tracks[k].remaining ?? 0) - [0.099, 0.613][k]
+            (tracks[k].bpm, tracks[k].speed) = [(123.34, 0.011), (125.5, -0.004)][k]
+            (tracks[k].keyLock, tracks[k].quantize) = (k == 0, true)
         }
         tracks[0].cues = [intro, build, drop, breakdown, build, drop, nil, outro]
         (tracks[0].section, tracks[0].next, tracks[0].beatsToNext) = (build, drop, 30)
@@ -154,7 +159,7 @@ public enum SampleDecks {
 
     /// A made-up detailed waveform: a kick every 155 points (a beat at 122
     /// BPM), hats between, colours drifting from blue to teal.
-    static func wave(_ id: Int, around centre: Int, cues: [(point: Double, color: RGB)]) -> Wave {
+    static func wave(_ id: Int, around centre: Int, cues: [(point: Double, color: RGB, pad: Int)]) -> Wave {
         var pieces: [Int: [UInt8]] = [:]
         var rng = SplitMix(seed: UInt64(centre))
         let first = (centre - 7000) / 1260 * 1260

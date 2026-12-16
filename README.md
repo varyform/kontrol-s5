@@ -55,7 +55,7 @@ mapping:
 
 The menu also shows the connections and picks the screens' theme: Classic,
 Graphite, Waveform, Carbon, Midnight, Studio, Arcade, Orbit, Radio, Spec, Commander,
-Matrix, Drummer, Departures, Receipt, Transit, Poster, Notebook or
+Matrix, Drummer, Bulldozer, Departures, Receipt, Transit, Poster, Notebook or
 Cassette. Orbit has its own layout: the deck as a platter with the track's
 progress round its rim and the level inside, tempo on a pitch-fader scale.
 Radio is an old radio-cassette: a backlit VU meter for the
@@ -70,7 +70,12 @@ screen, with the deck as a terminal readout. Drummer is a drummer's studio:
 a wood-slat wall, the pads as drums wrapped in their cue colours, and a tiny
 bearded drummer who plays as hard and as fast as the deck is loud. Matrix
 and Drummer are animated, so they keep redrawing the screens (15 and 20
-times a second), like the visualizer.
+times a second), like the visualizer. Bulldozer looks like the S5's screen
+in Traktor: the title in blue, a big blue, white and red waveform over the
+beat grid with numbered cue flags, the beat in the bar as four boxes, the
+time left to the millisecond, tempo and BPM to two decimals, key lock and
+quantize, the overview, and the FX knobs as bars. It needs djay's track
+info for most of that, and like Traktor's it shows no pads.
 
 Every layout shows the deck's FX: whether its FX section is on and which of
 effect slots 1–3 are enabled. Once you turn the S5's FX knobs, it also shows
@@ -113,7 +118,7 @@ off; the window's bar says "djay sending track info" while it's on.
   sit in a pill.
 
 The tiles themes (Classic, Graphite, Waveform, Carbon, Midnight, Studio,
-Arcade) show all of it. The other themes show the track in their own way:
+Arcade) show all of it, and Bulldozer all but the section names. The other themes show the track in their own way:
 the title, artist and time left, and the cover where there's room (Orbit's
 platter, Drummer's panel). Commander types the title on its command line,
 Receipt prints it as the shop's name, Departures flips it onto the board,

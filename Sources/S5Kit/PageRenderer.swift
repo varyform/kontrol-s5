@@ -64,6 +64,7 @@ public enum PageRenderer {
         case .drummer: return drawDrummerLayout(p, c)
         case .waveform:
             if let track = p.track, let wave = track.wave { return drawWaveformLayout(p, track, wave, c) }
+        case .bulldozer: return drawBulldozer(p, c)
         case .tiles: break
         }
         let t = c.theme

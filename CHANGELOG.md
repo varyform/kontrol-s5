@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- A new theme, **Bulldozer**, looks like the S5's screen in Traktor: djay's
+  waveform in Traktor's blue, white and red over the beat grid with numbered
+  cue flags, the beat in the bar, the time left to the millisecond, tempo and
+  BPM to two decimals with key lock, quantize, sync and master, the overview
+  and the FX knobs. Like Traktor's screen, it has no pads.
+
 ## 1.0.0 — 2026-12-16
 
 - djay's track shows in every theme, not only the tiles ones, each in its

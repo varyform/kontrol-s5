@@ -2,111 +2,6 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// What a deck screen shows of the track from djay's SYSTEM ONE feed.
-public struct Track: Equatable, Sendable {
-    public var title: String
-    public var artist: String
-    public var art: Art?
-    /// Whole seconds played and left, at the deck's own speed.
-    public var elapsed: Int?
-    public var remaining: Int?
-    /// How far it has played, 0...1, in steps fine enough for a screen-wide bar.
-    public var progress: Double?
-    /// djay's hotcues by pad, named after the track's sections (Intro, Drop…).
-    public var cues: [Cue?] = Array(repeating: nil, count: 8)
-    /// The cue the playhead last passed, the next one and how many beats away it is.
-    public var section: Cue?
-    public var next: Cue?
-    public var beatsToNext: Int?
-    /// djay's picture of the whole track, coloured by section, and where its cues sit (0...1).
-    public var overview: Art?
-    public var marks: [Mark] = []
-    /// djay's detailed waveform near the playhead, and the playhead in its points.
-    public var wave: Wave?
-    public var wavePoint: Int?
-    /// How the playhead moves through `wave`, so each frame can place it when it's drawn.
-    public var motion: Motion?
-
-    public struct Motion: Equatable, Sendable {
-        /// The point the playhead was at at `at` (seconds of the system's uptime), and its speed.
-        public var point: Double
-        public var perSecond: Double
-        public var at: Double
-    }
-
-    /// Puts `wavePoint` where the playhead is at `now` (system uptime).
-    public mutating func advance(to now: Double) {
-        guard let m = motion else { return }
-        wavePoint = Int(m.point + m.perSecond * min(1, max(0, now - m.at)))
-    }
-
-    public struct Mark: Equatable, Sendable {
-        public var at: Double
-        public var color: RGB
-        /// The cue's name, as on its pad ("Drop"), or empty.
-        public var name: String
-        public init(at: Double, color: RGB, name: String = "") { (self.at, self.color, self.name) = (at, color, name) }
-    }
-
-    public struct Cue: Equatable, Sendable {
-        public var name: String
-        public var color: RGB
-        public init(name: String, color: RGB) { (self.name, self.color) = (name, color) }
-    }
-
-    public init(title: String, artist: String, art: Art? = nil, elapsed: Int? = nil, remaining: Int? = nil,
-                progress: Double? = nil) {
-        (self.title, self.artist, self.art, self.elapsed, self.remaining, self.progress) =
-            (title, artist, art, elapsed, remaining, progress)
-    }
-}
-
-/// An album cover, decoded once; pages compare it by which image it is.
-public final class Art: Equatable, @unchecked Sendable {
-    public let id: Int
-    public let image: CGImage
-
-    public init(id: Int, image: CGImage) { (self.id, self.image) = (id, image) }
-
-    public static func == (a: Art, b: Art) -> Bool { a.id == b.id }
-
-    /// A JPEG or PNG.
-    convenience init?(id: Int, data: [UInt8]) {
-        guard let source = CGImageSourceCreateWithData(Data(data) as CFData, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        self.init(id: id, image: image)
-    }
-}
-
-/// djay's detailed waveform for one deck: four bytes a point (red, green,
-/// blue, height), a point every 140 samples at 44.1 kHz (315 a second), sent
-/// in pieces of 1260 for about 22 seconds either side of the playhead.
-/// Immutable: a new piece makes a new one, so pages compare it by id.
-public final class Wave: Equatable, @unchecked Sendable {
-    public static let pointsPerSecond = 315.0
-    public let id: Int
-    let pieces: [Int: [UInt8]]
-    let pieceSize: Int
-    /// Beats and cues, in points.
-    public let beats: [(point: Double, beat: Int)]
-    public let cues: [(point: Double, color: RGB)]
-
-    init(id: Int, pieces: [Int: [UInt8]], beats: [(point: Double, beat: Int)], cues: [(point: Double, color: RGB)]) {
-        (self.id, self.pieces, self.beats, self.cues) = (id, pieces, beats, cues)
-        pieceSize = max(1, (pieces.values.first?.count ?? 5040) / 4)
-    }
-
-    public static func == (a: Wave, b: Wave) -> Bool { a.id == b.id }
-
-    /// Point `i`'s colour and height (0...255); nil where djay hasn't sent it.
-    public func point(_ i: Int) -> (color: RGB, height: UInt8)? {
-        guard i >= 0, let piece = pieces[i - i % pieceSize] else { return nil }
-        let k = (i % pieceSize) * 4
-        guard k + 3 < piece.count else { return nil }
-        return (RGB(piece[k], piece[k + 1], piece[k + 2]), piece[k + 3])
-    }
-}
-
 /// djay's decks as its SYSTEM ONE feed describes them (deck 1 is A).
 public struct DeckFeed: Sendable {
     struct Deck {
@@ -119,6 +14,7 @@ public struct DeckFeed: Sendable {
         var stamp: Double?
         var art: Int?
         var bpm: Double?
+        var speed = 0.0, keyLock = false
         var overview: Art?
         var pieces: [Int: [UInt8]] = [:]
         var wave: Wave?
@@ -147,6 +43,7 @@ public struct DeckFeed: Sendable {
     private var artCount = 0
     /// Our clock minus djay's, at the quickest delivery seen.
     private var clockOffset: Double?
+    private var quantize = false
 
     public init() {}
 
@@ -193,6 +90,9 @@ public struct DeckFeed: Sendable {
             artCount += 1
             decks[deck, default: Deck()].overview = Art(id: artCount, data: png)
         case 52: decks[deck, default: Deck()].bpm = value(2)?.float.map(Double.init)  // SetDeckTempo
+        case 57: decks[deck, default: Deck()].speed = Double(value(2)?.float ?? 0)  // SetDeckSpeedState
+        case 54: decks[deck, default: Deck()].keyLock = (value(2)?.int ?? 0) != 0  // SetDeckKeyLock
+        case 99: quantize = (value(1)?.int ?? 0) != 0  // SetQuantizeEnabled
         case 63:  // SetDeckBeatGrid
             decks[deck, default: Deck()].grid = fields.filter { $0.0 == 2 }.compactMap { _, v -> (sample: Double, beat: Double)? in
                 guard case let .bytes(b) = v, let anchor = SystemOne.fields(b) else { return nil }
@@ -217,7 +117,7 @@ public struct DeckFeed: Sendable {
             let spp = d.samplesPerPoint
             d.wave = d.pieces.isEmpty ? nil : Wave(
                 id: artCount, pieces: d.pieces, beats: d.grid.map { ($0.sample / spp, Int($0.beat)) },
-                cues: d.cues.values.map { ($0.at / spp, $0.cue.color) })
+                cues: d.cues.map { ($0.value.at / spp, $0.value.cue.color, $0.key) })
             decks[deck] = d
         }
         return true
@@ -244,6 +144,7 @@ public struct DeckFeed: Sendable {
             track.progress = (p * 960).rounded() / 960
         }
         for (pad, c) in d.cues where (0..<8).contains(pad) { track.cues[pad] = c.cue }
+        (track.bpm, track.speed, track.keyLock, track.quantize, track.length) = (d.bpm, d.speed, d.keyLock, quantize, d.seconds)
         track.overview = d.overview
         track.wave = d.wave
         if d.wave != nil, let position = decks[n]?.position {
@@ -252,8 +153,8 @@ public struct DeckFeed: Sendable {
                                         perSecond: d.velocity * Wave.pointsPerSecond, at: at)
             track.advance(to: now)
         }
-        if d.samples > 0 { track.marks = d.cues.values.sorted { $0.at < $1.at }.map {
-            Track.Mark(at: $0.at / d.samples, color: $0.cue.color, name: $0.cue.name)
+        if d.samples > 0 { track.marks = d.cues.sorted { $0.value.at < $1.value.at }.map {
+            Track.Mark(at: $0.value.at / d.samples, color: $0.value.cue.color, name: $0.value.cue.name, pad: $0.key)
         } }
         // The section the playhead is in and the next one, by where the cues sit.
         let here = (d.position ?? 0) * d.samples
@@ -264,12 +165,5 @@ public struct DeckFeed: Sendable {
             if let now = d.beat(here), let then = d.beat(next.at) { track.beatsToNext = max(1, Int((then - now - 0.001).rounded(.up))) }
         }
         return track
-    }
-}
-
-extension Track {
-    /// "3:07"; "-3:07" with `minus`.
-    public static func clock(_ seconds: Int, minus: Bool = false) -> String {
-        (minus ? "-" : "") + String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 }
