@@ -6,6 +6,9 @@ import S5Kit
 struct ScreenOptions: Codable, Equatable {
     /// The visualizer's effects it changes between (indices into `Visualizer.effects`).
     var visualizers = Array(Visualizer.effects.indices)
+    /// How many effects there were when these were saved, so ones added
+    /// since join the rotation; nil from before it was kept (five).
+    var visualizersKnown: Int? = Visualizer.effects.count
     /// Seconds on each effect; nil: it changes only with Shift+AUX.
     var visualizerSeconds: Double? = Visualizer.effectDuration
     /// The screensaver's modes it picks from (indices into `Screensaver.modeNames`).
@@ -19,7 +22,9 @@ struct ScreenOptions: Codable, Equatable {
 
     static func load() -> ScreenOptions {
         guard let data = UserDefaults.standard.data(forKey: key),
-              let o = try? JSONDecoder().decode(ScreenOptions.self, from: data) else { return ScreenOptions() }
+              var o = try? JSONDecoder().decode(ScreenOptions.self, from: data) else { return ScreenOptions() }
+        o.visualizers += Array((o.visualizersKnown ?? 5)..<max(o.visualizersKnown ?? 5, Visualizer.effects.count))
+        o.visualizersKnown = Visualizer.effects.count
         return o
     }
 

@@ -136,7 +136,7 @@ S5's deck live:
 The Visualizer tab: the AUX visualizer's effects across both screens, each
 playing under the pointer (the screensaver's modes are further down):
 
-![The app's Visualizer tab: Comets, Plasma, Waves, Warp and Spectrum previews, each spanning both screens, with tick boxes](docs/screens/app-visualizer.webp)
+![The app's Visualizer tab: Comets, Plasma, Waves, Warp, Spectrum and Aurora previews, each spanning both screens, with tick boxes](docs/screens/app-visualizer.webp)
 
 ## Mapping editor
 
@@ -221,7 +221,7 @@ Mixer:
   once, lit while both have it: scratches, loops and cues play over the
   track, which carries on underneath and picks up where it would have been.
 - **AUX** turns both screens into a visualizer: comets, plasma, waves, a star
-  warp and a spectrogram that flow from one screen to the other. It listens
+  warp, a spectrogram and an aurora that flow from one screen to the other. It listens
   to what the Mac plays (macOS 14.2+; it asks once for permission to record
   system audio) and follows the levels, the spectrum, the waveform and the
   kicks; without that it follows djay's deck levels. It changes effect every

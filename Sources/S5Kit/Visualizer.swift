@@ -6,7 +6,7 @@ import Foundation
 /// Effects react to the audio (or djay's deck levels) and change every
 /// `effectDuration` seconds, or on request.
 public final class Visualizer {
-    public static let effects = ["Comets", "Plasma", "Waves", "Warp", "Spectrum"]
+    public static let effects = ["Comets", "Plasma", "Waves", "Warp", "Spectrum", "Aurora"]
     /// Effects that need a spectrum and waveform, not just levels.
     static let needsAudio: Set<Int> = [4]
     public static let width = Pixels.width * 2
@@ -94,7 +94,8 @@ public final class Visualizer {
         case 1: plasma(t, a, fade)
         case 2: waves(t, a)
         case 3: warp(t, dt, a)
-        default: spectrum(a)
+        case 4: spectrum(a)
+        default: aurora(t, a)
         }
         if effect != 1 { tonemap(fade) }
         return out.map { Pixels(rgba: $0) }

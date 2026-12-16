@@ -7,6 +7,10 @@
   cue flags, the beat in the bar, the time left to the millisecond, tempo and
   BPM to two decimals with key lock, quantize, sync and master, the overview
   and the FX knobs. Like Traktor's screen, it has no pads.
+- A sixth visualizer, **Aurora**: northern lights over both screens, three
+  curtains swaying under the stars, lit by the bass, mids and treble (or each
+  screen's deck level) and flaring on kicks. It joins the rotation even if
+  you've picked effects before.
 
 ## 1.0.0 — 2026-12-16
 
