@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 — 2026-12-16
 
 - A new theme, **Bulldozer**, looks like the S5's screen in Traktor: djay's
   waveform in Traktor's blue, white and red over the beat grid with numbered
