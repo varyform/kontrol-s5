@@ -27,8 +27,12 @@ what djay sends back.
 1. Download the disk image from the latest release, open it and drag
    `Kontrol S5 Bridge.app` to Applications (or build it, see Development).
 2. Open it. A sliders icon appears in the menu bar.
-3. Choose **Install Mapping in djay…**. djay imports the mapping for the
-   *Kontrol S5 Bridge* MIDI device.
+3. Choose **Install Mapping in djay…** and say yes when djay asks to import
+   it. Then check djay's MIDI settings: the *Kontrol S5 Bridge* device should
+   use the new mapping. djay 6.0.3 imports it without switching to it, and
+   keeps an earlier one beside it (the new one gets a number, like *Kontrol S5
+   Bridge 1*), so select the new one there. The same goes each time you
+   install the mapping again, after an update or a change in the editor.
 4. Optionally turn on **Open at Login**.
 
 It updates itself: once a day it looks for a newer release on GitHub and
@@ -39,8 +43,8 @@ have to be updated by hand once.
 **Open Kontrol S5 Bridge…** in the menu (⌘,), or opening the app again,
 opens its window (pictures under [Screens](#screens)). Its toolbar has
 three tabs (⌘1–⌘3), and a bar along its foot shows whether the S5, its
-screens, the MIDI port and djay are working and whether djay has the
-mapping:
+screens, the MIDI port and djay are working and whether the mapping has
+changed since you last sent it to djay:
 
 - **Themes**: every theme on both screens, drawn sharp at the Mac's
   resolution; click one to use it. The one in use and the one under the
@@ -163,7 +167,8 @@ deck. Yellow marks changes; grey Shift labels do the same as without Shift;
 italic ones are built into the bridge (pad modes, DECK, themes, SNAP, AUX,
 FILTER ON, TEMPO) and can't be rebound. Right-click a control to reset it to the
 default; ⌘Z and ⇧⌘Z (or the toolbar arrows) undo and redo changes.
-Choose **Install in djay** to use the changes.
+Choose **Install in djay** to use the changes, then select the new mapping in
+djay's MIDI settings (see [Install](#install)).
 
 The presets menu keeps mappings under names of your own: **Save as
 Preset…**, then pick one to switch to it. Changes save to the preset in use

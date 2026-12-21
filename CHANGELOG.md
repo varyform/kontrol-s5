@@ -11,6 +11,9 @@
   screen shows them all, BROWSE goes through them, and the right screen shows
   its deck in the one picked. Let go to keep it. A tap still goes to the next
   theme, now as the button comes up.
+- **Install Mapping in djay…** says what to do in djay first, and the window
+  says the mapping was sent to djay, not that djay uses it: the bridge can't
+  see which one djay has selected.
 
 ## 1.1.0 — 2026-12-16
 

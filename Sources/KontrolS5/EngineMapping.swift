@@ -12,6 +12,46 @@ struct LiveS5: Equatable {
 }
 
 extension Engine {
+    /// Writes the Djay mapping and opens it in Djay, which asks to import it.
+    func installMapping() {
+        guard explainInstall() else { return }
+        do {
+            let file = try Self.supportFolder().appendingPathComponent("\(DjayMapping.portName).djayMidiMapping")
+            try DjayMapping.data(mapping).write(to: file)
+            if let djay = Self.djayURL {
+                NSWorkspace.shared.open([file], withApplicationAt: djay, configuration: NSWorkspace.OpenConfiguration())
+            } else {
+                NSWorkspace.shared.activateFileViewerSelecting([file])
+            }
+            UserDefaults.standard.set(true, forKey: "mappingInstalled")
+            mappingInstalled = true
+        } catch {
+            NSAlert(error: error).runModal()
+        }
+    }
+
+    /// Says what's left to do in djay, which imports a mapping without
+    /// switching to it (6.0.3) and won't tell us which it uses. Shown first:
+    /// djay's own question comes up over anything after it. False on Cancel.
+    private func explainInstall() -> Bool {
+        let key = "installExplained"
+        guard Self.djayURL != nil, !UserDefaults.standard.bool(forKey: key) else { return true }
+        let alert = NSAlert()
+        alert.messageText = "Select the new mapping in djay afterwards"
+        alert.informativeText = """
+            djay will ask to import the mapping: say yes. Then open djay’s MIDI settings and select it for the \
+            \(DjayMapping.portName) device. djay doesn’t switch to it by itself, and keeps earlier ones: the newest \
+            has the highest number.
+            """
+        alert.addButton(withTitle: "Continue")
+        alert.addButton(withTitle: "Cancel")
+        alert.showsSuppressionButton = true
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return false }
+        if alert.suppressionButton?.state == .on { UserDefaults.standard.set(true, forKey: key) }
+        return true
+    }
+
     static let djayURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: djayBundleID)
 
     static func supportFolder() throws -> URL {

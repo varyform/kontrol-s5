@@ -103,13 +103,13 @@ struct MappingToolbar: ToolbarContent {
             Button {
                 model.engine.installMapping()
             } label: {
-                Label(model.engine.mappingInstalled ? "Installed in djay" : "Install in djay",
+                Label(model.engine.mappingInstalled ? "Sent to djay" : "Install in djay",
                       systemImage: model.engine.mappingInstalled ? "checkmark.circle" : "square.and.arrow.down")
                     .labelStyle(.titleAndIcon)
             }
             .buttonStyle(.borderedProminent)
             .tint(model.engine.mappingInstalled ? .gray : .accentColor)
-            .help("djay uses changes once it imports the mapping again.")
+            .help("djay uses changes once you install the mapping again and select it in djay’s MIDI settings.")
         }
     }
 

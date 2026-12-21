@@ -59,11 +59,11 @@ struct StatusBar: View {
 
     @ViewBuilder private var mapping: some View {
         if engine.mappingInstalled {
-            Item(icon: Image(systemName: "checkmark.seal"), state: .good, text: "Mapping installed",
-                 help: "djay has the mapping as it is now.")
+            Item(icon: Image(systemName: "checkmark.seal"), state: .good, text: "Mapping sent to djay",
+                 help: "No changes since you last installed it. Which mapping djay uses is set in djay’s MIDI settings.")
         } else {
             Item(icon: Image(systemName: "exclamationmark.triangle"), state: .waiting, text: "Mapping changed",
-                 help: "djay uses the changes once it imports the mapping again.")
+                 help: "djay uses the changes once you install the mapping again and select it in djay’s MIDI settings.")
                 .onTapGesture(perform: editMapping)
             Button("Install in djay") { engine.installMapping() }
                 .controlSize(.small)

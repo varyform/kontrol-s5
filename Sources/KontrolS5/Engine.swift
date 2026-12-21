@@ -77,7 +77,7 @@ final class Engine {
         didSet { UserDefaults.standard.set(preset, forKey: "mappingPreset") }
     }
     /// Whether Djay has the mapping as it is now.
-    private(set) var mappingInstalled = pictures || UserDefaults.standard.object(forKey: "mappingInstalled") as? Bool ?? true
+    var mappingInstalled = pictures || UserDefaults.standard.object(forKey: "mappingInstalled") as? Bool ?? true
     /// What the S5 is doing, for the mapping editor.
     private(set) var live = LiveS5()
 
@@ -292,24 +292,6 @@ final class Engine {
         } else {
             (systemAudio as? SystemAudio)?.stop()
             screenWorker.setAudio(nil)
-        }
-    }
-
-    /// Writes the Djay mapping and opens it in Djay, which imports it.
-    func installMapping() {
-        do {
-            let file = try Self.supportFolder().appendingPathComponent("\(DjayMapping.portName).djayMidiMapping")
-            try DjayMapping.data(mapping).write(to: file)
-            if let djay = Self.djayURL {
-                NSWorkspace.shared.open([file], withApplicationAt: djay, configuration: NSWorkspace.OpenConfiguration())
-            } else {
-                NSWorkspace.shared.activateFileViewerSelecting([file])
-            }
-            UserDefaults.standard.set(true, forKey: "mappingInstalled")
-            mappingInstalled = true
-        } catch {
-            let alert = NSAlert(error: error)
-            alert.runModal()
         }
     }
 }
