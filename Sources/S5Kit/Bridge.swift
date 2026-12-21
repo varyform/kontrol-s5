@@ -11,6 +11,8 @@ public final class Bridge {
     /// Where each held button's press went, so its release goes there too even
     /// if Shift, layer or pad mode changed meanwhile.
     private var held: [String: Address] = [:]
+    /// BROWSE pushes the theme picker took, so their releases don't reach djay either.
+    var pickerPushes: Set<String> = []
     private var stripLast: [Double?] = [nil, nil]
     /// Last absolute value sent per address, to skip repeats from knob jitter.
     private var sent: [Address: UInt8] = [:]
@@ -156,6 +158,7 @@ public final class Bridge {
             let ch = state.shift[side.rawValue] ? Catalog.shiftChannel(deck) : Catalog.deckChannel(deck)
             switch control {
             case "browse":
+                if pickerTurns(delta) { return }
                 state.browseTurns[side.rawValue] += 1
                 sendRelative(ch, Catalog.CC.browse, delta)
             case "loop_encoder": sendRelative(ch, Catalog.CC.loopSize, delta)

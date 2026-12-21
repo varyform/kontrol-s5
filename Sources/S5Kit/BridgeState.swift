@@ -28,6 +28,9 @@ public struct BridgeState: Sendable {
     /// Screen theme steps asked for on the S5 (the top-left screen button: +1,
     /// with Shift −1); the app applies and remembers them.
     public var themeSteps = 0
+    /// That button is down, and whether the theme picker is open with it.
+    public var themeHeld = false
+    public var themePicker = false
     /// Brightness steps asked for on the S5 (the right deck's top-left screen
     /// button: +1 is a step darker, with Shift −1 a step brighter).
     public var brightnessSteps = 0

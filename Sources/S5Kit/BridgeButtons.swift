@@ -12,6 +12,7 @@ extension Bridge {
     func onButton(_ name: String, _ pressed: Bool) {
         if let (side, control) = Self.split(name) {
             state.focus = side
+            if pickerTakes(name, pressed) { return }
             if control == "browse_push", pressed, !state.shift[side.rawValue] { state.browseLoads[side.rawValue] += 1 }
             if control == "back", pressed { state.browseTurns[side.rawValue] += 1 }
             deckButton(name, side, control, pressed)
@@ -48,11 +49,8 @@ extension Bridge {
             }
             return
         case "settings":
-            // Left deck: screen theme; right deck: brightness.
-            if pressed {
-                let step = state.shift[i] ? -1 : 1
-                if side == .left { state.themeSteps += step } else { state.brightnessSteps += step }
-            }
+            // Left deck: screen theme (`ThemePicker.swift`); right deck: brightness.
+            if side == .left { themeButton(pressed) } else if pressed { state.brightnessSteps += state.shift[i] ? -1 : 1 }
             return
         case "display_3", "display_4":
             // Beat jump by Djay's jump size; with Shift, change the size.

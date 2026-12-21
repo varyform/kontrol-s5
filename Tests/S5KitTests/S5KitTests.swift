@@ -63,10 +63,10 @@ final class Recorder: MIDISink {
         let b = Bridge(midi: midi)
         b.handle(.button("left_settings", pressed: true))
         b.handle(.button("left_settings", pressed: false))
-        b.handle(.button("left_settings", pressed: true))
+        for pressed in [true, false] { b.handle(.button("left_settings", pressed: pressed)) }
         #expect(b.state.themeSteps == 2)
         b.handle(.button("left_shift", pressed: true))
-        b.handle(.button("left_settings", pressed: true))
+        for pressed in [true, false] { b.handle(.button("left_settings", pressed: pressed)) }
         #expect(b.state.themeSteps == 1)
         // The right deck's one sets the brightness instead.
         b.handle(.button("right_settings", pressed: true))

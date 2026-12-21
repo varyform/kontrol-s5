@@ -97,7 +97,8 @@ final class Engine {
     /// System audio for the visualizer (a `SystemAudio` on macOS 14.2+).
     @ObservationIgnored private var systemAudio: AnyObject?
     @ObservationIgnored private var visualizerOn = false
-    @ObservationIgnored private var themeSteps = 0
+    @ObservationIgnored var themeSteps = 0
+    @ObservationIgnored var themeHeldSince: Double?
     @ObservationIgnored private var brightnessSteps = 0
     /// Mystify on the screens once nothing has played and the S5 sat untouched for a minute.
     @ObservationIgnored private var idle = Idle(after: ScreenOptions.load().idleSeconds)
@@ -137,6 +138,7 @@ final class Engine {
         hid.onConnect = { [weak self] connected in self?.connected(connected) }
         hid.onReport = { [weak self] report in self?.received(report) }
         hid.start()
+        DispatchQueue.global(qos: .utility).async { PageRenderer.prepareThemePicker() }
 
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
@@ -166,6 +168,7 @@ final class Engine {
         s5Connected = yes
         if !yes { livePages = [] }
         decoder = InputDecoder()
+        bridge?.closeThemePicker()
         lastValue = [:]
         sentLEDs = [:]
         lastPages = []
@@ -228,18 +231,14 @@ final class Engine {
         for (id, bytes) in leds.reports where sentLEDs[id] != bytes {
             if hid.send(report: id, bytes) { sentLEDs[id] = bytes }
         }
-        if bridge.state.themeSteps != themeSteps {
-            let all = Theme.all, at = all.firstIndex(of: theme) ?? 0
-            theme = all[((at + bridge.state.themeSteps - themeSteps) % all.count + all.count) % all.count]
-            themeSteps = bridge.state.themeSteps
-        }
+        followThemes(bridge)
         // Screens at about 30 frames a second.
         ticks += 1
         guard ticks % 2 == 0 else { return }
         var pages = Side.allCases.map { side in
             var page = Page(bridge.state, side)
             page.show(feed.track(page.deck, at: ProcessInfo.processInfo.systemUptime))
-            if browsing(side, bridge.state) { page.browser = feed.browser(size: PageRenderer.browserRows) }
+            if browsing(side, bridge.state), !bridge.state.themeHeld { page.browser = feed.browser(size: PageRenderer.browserRows) }
             return page
         }
         // The browser marks the other side's track and the keys that mix with it.
@@ -253,7 +252,7 @@ final class Engine {
             visualizerOn = bridge.state.visualizer
             listen(visualizerOn)
         }
-        if bridge.state.visualizer {
+        if bridge.state.visualizer, !bridge.state.themePicker {
             let levels = (0..<4).map {
                 Double(bridge.state.value(Address(Catalog.infoChannel, .cc, Catalog.Info.meter + UInt8($0))) ?? 0) / 127
             }

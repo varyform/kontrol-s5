@@ -7,6 +7,10 @@
   it off. To get it, choose **Install Mapping in djay…** again, then select
   the new mapping in djay's MIDI settings: djay 6.0.3 imports it without
   switching to it.
+- Hold the left deck's top-left screen button to pick a theme: the left
+  screen shows them all, BROWSE goes through them, and the right screen shows
+  its deck in the one picked. Let go to keep it. A tap still goes to the next
+  theme, now as the button comes up.
 
 ## 1.1.0 — 2026-12-16
 

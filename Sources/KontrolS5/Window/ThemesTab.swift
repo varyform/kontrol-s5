@@ -8,7 +8,7 @@ struct ThemesTab: View {
 
     var body: some View {
         ScrollView {
-            Text("The left deck's top-left screen button steps through the themes on the S5 too.")
+            Text("The left deck's top-left screen button steps through the themes on the S5 too; hold it and turn BROWSE to pick one.")
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding([.horizontal, .top], 16)

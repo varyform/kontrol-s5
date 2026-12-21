@@ -50,6 +50,8 @@ public struct Page: Equatable, Sendable {
     public var track: Track?
     /// djay's library, shown instead of the deck while BROWSE is in use.
     public var browser: Browser?
+    /// The theme picker over everything else (left screen only).
+    public var themePicker: Bool
 
     public struct Tempo: Equatable, Sendable {
         public var percent: Double
@@ -136,6 +138,7 @@ public struct Page: Equatable, Sendable {
         master = st.isOn(Address(Catalog.shiftChannel(deck), .note, Catalog.Note.sync))
         neuralMix = note(Catalog.Note.stemEQ)
         shift = st.shift[side.rawValue]
+        themePicker = side == .left && st.themePicker
     }
 }
 

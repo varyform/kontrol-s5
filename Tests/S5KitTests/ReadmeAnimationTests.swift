@@ -57,6 +57,20 @@ struct ReadmeAnimationTests {
         }
     }
 
+    /// `S5_README_PICKER_FRAMES=<dir> swift test --filter writesPickerFrames`
+    /// writes the theme picker going through every theme: the previews on the
+    /// left screen, deck B in the picked one on the right.
+    @Test func writesPickerFrames() throws {
+        guard let dir = ProcessInfo.processInfo.environment["S5_README_PICKER_FRAMES"] else { return }
+        let states = ThemeTests.sampleStates()
+        var picker = Page(states[0].1, states[0].2), deck = Page(states[1].1, states[1].2)
+        picker.themePicker = true
+        deck.show(SampleDecks.tracks()[1])
+        for (f, theme) in Theme.all.enumerated() {
+            try write(shown(picker, theme: theme), shown(deck, theme: theme), frame: f, to: dir)
+        }
+    }
+
     /// Both screens side by side as on the S5, as frame `frame`.
     private func write(_ left: Pixels, _ right: Pixels, frame f: Int, to dir: String) throws {
         let (w, h, gap) = (Pixels.width, Pixels.height, 16)

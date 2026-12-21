@@ -69,6 +69,7 @@ public enum LEDRenderer {
         set("flux", lit(note(Catalog.Note.flux)))
         set("shift", lit(st.shift[i]))
         for n in ["back", "view", "settings", "display_1", "display_2", "display_3", "display_4"] { set(n, dim) }
+        if side == .left, st.themeHeld { set("settings", on) }
 
         // DECK: main colour for A/B, second for C/D.
         let alternate = deck == side.decks.1

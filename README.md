@@ -138,6 +138,12 @@ playing under the pointer (the screensaver's modes are further down):
 
 ![The app's Visualizer tab: Comets, Plasma, Waves, Warp, Spectrum and Aurora previews, each spanning both screens, with tick boxes](docs/screens/app-visualizer.webp)
 
+The theme picker: hold the left deck's top-left screen button and turn
+BROWSE. The left screen shows every theme, the right one its deck in the one
+picked; let go to keep it.
+
+![Both S5 screens: the left one a grid of all the themes with one framed, moving through them, the right one deck B drawn in the framed theme](docs/screens/theme-picker.webp)
+
 ## Mapping editor
 
 ![The Mapping tab: the S5 drawn with each control labelled by its djay action, then its Shift layer](docs/screens/app-mapping.webp)
@@ -194,7 +200,7 @@ Screen buttons:
 
 | | Left column | Right column |
 |---|---|---|
-| 1 | left deck: next screen theme (Shift: previous); right deck: brightness | show/hide library |
+| 1 | left deck: next screen theme (Shift: previous), or hold it and turn BROWSE to pick one from previews; right deck: brightness | show/hide library |
 | 2 | previous section (Shift: first) | beat jump back |
 | 3 | next section | beat jump forward (Shift: jump size) |
 | 4 | PHRASES pad mode | LOOP pad mode |

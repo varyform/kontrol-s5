@@ -1,15 +1,19 @@
 #!/bin/sh
 # Renders the README's animated screens from the app's own drawing code:
-# Orbit (docs/screens/orbit-playing.webp) and the Waveform theme with the
-# library browser (docs/screens/djay-feed.webp). Needs img2webp (libwebp).
+# Orbit (docs/screens/orbit-playing.webp), the Waveform theme with the
+# library browser (docs/screens/djay-feed.webp) and the theme picker
+# (docs/screens/theme-picker.webp). Needs img2webp (libwebp).
 set -eu
 cd "$(dirname "$0")/.."
 frames=$(mktemp -d)
 trap 'rm -rf "$frames"' EXIT
-mkdir "$frames/orbit" "$frames/feed"
+mkdir "$frames/orbit" "$frames/feed" "$frames/picker"
 S5_README_FRAMES="$frames/orbit" S5_README_FEED_FRAMES="$frames/feed" \
-  swift test --filter 'writesReadmeFrames|writesFeedFrames' >/dev/null
+  S5_README_PICKER_FRAMES="$frames/picker" \
+  swift test --filter 'writesReadmeFrames|writesFeedFrames|writesPickerFrames' >/dev/null
 # 20 fps, looping; lossy at a high quality keeps the gradients clean.
 img2webp -loop 0 -min_size -lossy -q 88 -d 50 "$frames"/orbit/*.png -o docs/screens/orbit-playing.webp
 img2webp -loop 0 -min_size -lossy -q 88 -d 50 "$frames"/feed/*.png -o docs/screens/djay-feed.webp
-ls -l docs/screens/orbit-playing.webp docs/screens/djay-feed.webp
+# The picker a theme every 0.9 s.
+img2webp -loop 0 -min_size -lossy -q 88 -d 900 "$frames"/picker/*.png -o docs/screens/theme-picker.webp
+ls -l docs/screens/orbit-playing.webp docs/screens/djay-feed.webp docs/screens/theme-picker.webp
