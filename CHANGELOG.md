@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Shift+FREEZE pads pre-trigger the stems: the mute (top row) or solo
+  (bottom row) comes in at the next phrase, and pressing the pad again calls
+  it off. To get it, choose **Install Mapping in djay…** again, then select
+  the new mapping in djay's MIDI settings: djay 6.0.3 imports it without
+  switching to it.
+
 ## 1.1.0 — 2026-12-16
 
 - A new theme, **Bulldozer**, looks like the S5's screen in Traktor: djay's

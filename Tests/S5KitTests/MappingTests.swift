@@ -90,6 +90,13 @@ import Testing
         #expect(!Page(b.state, .left).instantFX)
     }
 
+    @Test func shiftStemPadsPreTrigger() {
+        let keys = Dictionary(uniqueKeysWithValues: Catalog.entries(Mapping()).map { ($0.address, $0.key) })
+        #expect(sent("left_pad_1", shift: true, mode: .stems).flatMap { keys[$0] } == "turntable1.unmixerFourTrackChannel1ScheduleActive")
+        #expect(sent("right_pad_8", shift: true, mode: .stems).flatMap { keys[$0] } == "turntable2.unmixerFourTrackChannel4ScheduleSolo")
+        #expect(sent("left_pad_1", shift: false, mode: .stems).flatMap { keys[$0] } == "turntable1.unmixerFourTrackChannel1Muted")
+    }
+
     @Test func actionsDropTheDeckNumber() {
         #expect(Mapping.action("turntable12.playPause") == "turntable.playPause")
         #expect(Mapping.action("sampler.turntable1.player1.volume") == "sampler.turntable1.player1.volume")

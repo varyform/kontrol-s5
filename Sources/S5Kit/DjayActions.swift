@@ -90,11 +90,16 @@ public struct DjayActions: Sendable {
     /// Names Djay's strings leave out.
     static let fallback = ["turntable.fxWetDryValue": "FX Dry/Wet", "turntable.deckSlip": "Slip (hold)"]
 
-    /// Legends clearer than Djay's names ("Cue 1 / 9 (Secondary)" deletes the cue).
+    /// Legends clearer than Djay's names ("Cue 1 / 9 (Secondary)" deletes the cue)
+    /// or short enough for a pad ("Neural Mix Pre-Trigger Solo (4ch: Drums)").
     static let legends = Dictionary(uniqueKeysWithValues:
         (1...8).map { ("turntable.clearCuePoint\($0)", "Delete Cue \($0)") }
             + (1...3).flatMap { [("turntable.fx\($0)SelectNext", "Next FX \($0)"),
-                                 ("turntable.fx\($0)SelectPrev", "Previous FX \($0)")] })
+                                 ("turntable.fx\($0)SelectPrev", "Previous FX \($0)")] }
+            + ["Drums", "Bass", "Inst", "Vocal"].enumerated().flatMap {
+                [("turntable.unmixerFourTrackChannel\($0 + 1)ScheduleActive", "Queue Mute \($1)"),
+                 ("turntable.unmixerFourTrackChannel\($0 + 1)ScheduleSolo", "Queue Solo \($1)")]
+            })
 
     public static func groupName(_ group: String) -> String {
         switch group {

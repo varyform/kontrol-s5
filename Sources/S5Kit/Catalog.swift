@@ -202,6 +202,10 @@ public enum Catalog {
             for s in 0..<4 {
                 button(ch, Note.stems + UInt8(s), t("unmixerFourTrackChannel\(s + 1)Muted"), .echo)
                 button(ch, Note.stems + 4 + UInt8(s), t("unmixerFourTrackChannel\(s + 1)Solo"), .echo)
+                // Shift: pre-trigger, at the next phrase. djay blinks a queued solo
+                // on the plain solo's echo; its mute has no such state to echo.
+                button(sh, Note.stems + UInt8(s), t("unmixerFourTrackChannel\(s + 1)ScheduleActive"))
+                button(sh, Note.stems + 4 + UInt8(s), t("unmixerFourTrackChannel\(s + 1)ScheduleSolo"))
             }
         }
 
