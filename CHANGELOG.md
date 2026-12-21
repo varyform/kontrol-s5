@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 2026-12-21
 
 - Shift+FREEZE pads pre-trigger the stems: the mute (top row) or solo
   (bottom row) comes in at the next phrase, and pressing the pad again calls
